@@ -7,6 +7,7 @@ RUN apt-get update \
 FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.json biome.json ./
+COPY patches/ ./patches/
 COPY packages/ ./packages/
 COPY examples/ ./examples/
 RUN pnpm install --frozen-lockfile
