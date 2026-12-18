@@ -15,6 +15,7 @@ import {
 import { defaultLogger } from '@reaatech/a2a-reference-observability';
 import { InMemoryTaskStore, type TaskStore } from '@reaatech/a2a-reference-persistence';
 import express, { type Request, type Response, type Router } from 'express';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import type { AgentExecutor } from './executor.js';
 import { createHealthStatus, type HealthCheck } from './health.js';
@@ -149,22 +150,18 @@ export function createA2ARouter(
   const pushNotificationManager = options.pushNotificationManager ?? new PushNotificationManager();
   const pushNotificationsSupported = agentCard.capabilities.pushNotifications ?? false;
 
-  router.use((req: Request, res: Response, next) => {
-    if (!isHostAllowed(req.headers.host, options.allowedHosts)) {
-      res.status(403).json({ error: 'Forbidden Host' });
-      return;
-    }
-    if (!isOriginAllowed(req.headers.origin, options.allowedOrigins)) {
-      res.status(403).json({ error: 'Forbidden Origin' });
-      return;
-    }
-    next();
-  });
+  const trustProxy = options.trustProxyHeaders ?? false;
+  router.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: 100,
+      keyGenerator: (req: Request) => ipKeyGenerator(getClientIp(req, trustProxy)),
+      validate: { xForwardedForHeader: false },
+    }),
+  );
 
-  // Rate limiting middleware
   const rateLimiter = options.rateLimiter;
   if (rateLimiter) {
-    const trustProxy = options.trustProxyHeaders ?? false;
     router.use((req: Request, res: Response, next) => {
       const result = rateLimiter.check({ ip: getClientIp(req, trustProxy), headers: req.headers });
       if (!result.allowed) {
@@ -177,6 +174,18 @@ export function createA2ARouter(
       next();
     });
   }
+
+  router.use((req: Request, res: Response, next) => {
+    if (!isHostAllowed(req.headers.host, options.allowedHosts)) {
+      res.status(403).json({ error: 'Forbidden Host' });
+      return;
+    }
+    if (!isOriginAllowed(req.headers.origin, options.allowedOrigins)) {
+      res.status(403).json({ error: 'Forbidden Origin' });
+      return;
+    }
+    next();
+  });
 
   // Authentication middleware
   const authStrategy = options.authStrategy;

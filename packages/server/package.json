@@ -1,6 +1,6 @@
 {
   "name": "@reaatech/a2a-reference-server",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A2A server framework with Express and Hono adapters",
   "license": "MIT",
   "author": "Rick Somers <rick@reaatech.com> (https://reaatech.com)",
@@ -45,6 +45,7 @@
     "@reaatech/a2a-reference-observability": "workspace:*",
     "@reaatech/a2a-reference-persistence": "workspace:*",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "hono": "^5.0.3",
     "ioredis": "^6.2.0",
     "undici": "8.14.1",
