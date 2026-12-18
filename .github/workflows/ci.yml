@@ -199,6 +199,7 @@ jobs:
           context: .
           file: ./docker/Dockerfile
           push: false
+          load: true
           tags: a2a-reference-ts:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
