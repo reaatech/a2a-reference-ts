@@ -1,5 +1,11 @@
 # @reaatech/a2a-reference-server
 
+## 0.3.1
+
+### Patch Changes
+
+- [#39](https://github.com/reaatech/a2a-reference-ts/pull/39) [`476fc11`](https://github.com/reaatech/a2a-reference-ts/commit/476fc11d16f4c903d47640925e444ce5af187343) Thanks [@reaatech](https://github.com/reaatech)! - Rate-limit all Express routes by default before authentication, with support for an additional custom rate limiter.
+
 ## 0.3.0
 
 ### Minor Changes

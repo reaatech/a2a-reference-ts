@@ -1,6 +1,6 @@
 {
   "name": "@reaatech/a2a-reference-server",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A2A server framework with Express and Hono adapters",
   "license": "MIT",
   "author": "Rick Somers <rick@reaatech.com> (https://reaatech.com)",
