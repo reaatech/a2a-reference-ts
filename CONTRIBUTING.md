@@ -49,4 +49,12 @@ We use [Conventional Commits](https://www.conventionalcommits.org/):
 
 For a user-facing package change, run `pnpm changeset` and include the generated changeset in the PR. Do not run `pnpm version-packages` or `pnpm release` as part of a normal feature PR.
 
-Maintainers manually dispatch the release workflow from the default branch. It validates changesets and runs linting, type checking, tests, dependency auditing, and builds. When changesets are pending, the Changesets action opens a release PR with updated versions and changelogs. After reviewing and merging that PR, dispatch the workflow again to publish the packages to npm with provenance using the repository's `NPM_TOKEN` secret. Maintainers can run `pnpm version-packages` and `pnpm release` locally only when performing an intentional release outside that workflow.
+Maintainers manually dispatch the release workflow from the default branch. It validates changesets and runs linting, type checking, tests, dependency auditing, and builds. When changesets are pending, the Changesets action opens a release PR with updated versions and changelogs. After reviewing and merging that PR, dispatch the workflow again to publish the packages to npm.
+
+Publishing uses tokenless npm Trusted Publishing on GitHub-hosted runners. The release job uses GitHub OIDC and pnpm, with provenance enabled through `PNPM_CONFIG_PROVENANCE=true`; no long-lived npm token is stored in the repository. Each package's trusted publisher must specify repository `reaatech/a2a-reference-ts`, workflow `release.yml`, and a blank environment. Maintainers configure direct publishing for each existing package with:
+
+```bash
+npm trust github <package> --repo reaatech/a2a-reference-ts --file release.yml --allow-publish
+```
+
+Changesets invokes `pnpm release`, which builds the workspace and publishes through pnpm. Maintainers can run `pnpm version-packages` and `pnpm release` locally only when performing an intentional release outside that workflow.
