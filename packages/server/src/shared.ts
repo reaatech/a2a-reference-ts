@@ -1,4 +1,5 @@
 import type { AuthResult } from '@reaatech/a2a-reference-auth';
+import type { TaskPushNotificationConfig } from '@reaatech/a2a-reference-core';
 
 import { defaultLogger } from '@reaatech/a2a-reference-observability';
 import type { TaskStore } from '@reaatech/a2a-reference-persistence';
@@ -93,4 +94,97 @@ export function filterByPrincipal<T extends { principal?: string }>(
 ): T[] {
   if (!auth?.principal) return items;
   return items.filter((item) => item.principal === auth.principal);
+}
+
+export function requireAuthenticatedPrincipal(auth: AuthResult | undefined): string {
+  if (!auth?.authenticated || !auth.principal) {
+    throw new Error('Authentication required');
+  }
+  return auth.principal;
+}
+
+export function publicPushNotificationConfig(
+  config: TaskPushNotificationConfig,
+): Pick<TaskPushNotificationConfig, 'id' | 'taskId' | 'url'> {
+  return {
+    ...(config.id === undefined ? {} : { id: config.id }),
+    ...(config.taskId === undefined ? {} : { taskId: config.taskId }),
+    url: config.url,
+  };
+}
+
+export const DEFAULT_ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]'] as const;
+
+function normalizeHost(value: string): string | undefined {
+  if (!value || value.trim() !== value || /[\s\\/@,#?]/.test(value)) return undefined;
+  try {
+    const url = new URL(`http://${value}`);
+    if (
+      !url.hostname ||
+      url.username ||
+      url.password ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    ) {
+      return undefined;
+    }
+    const hostname = url.hostname.toLowerCase();
+    const normalizedHostname = hostname.endsWith('.') ? hostname.slice(0, -1) : hostname;
+    if (!normalizedHostname || normalizedHostname.endsWith('.')) return undefined;
+    return `${normalizedHostname}${url.port ? `:${url.port}` : ''}`;
+  } catch {
+    return undefined;
+  }
+}
+
+export function isHostAllowed(
+  host: string | string[] | undefined,
+  allowedHosts: readonly string[] = DEFAULT_ALLOWED_HOSTS,
+): boolean {
+  if (typeof host !== 'string') return false;
+  const normalizedHost = normalizeHost(host);
+  if (!normalizedHost) return false;
+  return allowedHosts.some((allowedHost) => {
+    const normalizedAllowedHost = normalizeHost(allowedHost);
+    if (!normalizedAllowedHost) return false;
+    if (normalizedAllowedHost === normalizedHost) return true;
+    const hasPort = normalizedAllowedHost.startsWith('[')
+      ? normalizedAllowedHost.includes(']:')
+      : normalizedAllowedHost.includes(':');
+    return !hasPort && normalizedHost.startsWith(`${normalizedAllowedHost}:`);
+  });
+}
+
+function normalizeOrigin(value: string): string | undefined {
+  if (!value || value.trim() !== value) return undefined;
+  try {
+    const url = new URL(value);
+    if (
+      (url.protocol !== 'http:' && url.protocol !== 'https:') ||
+      url.username ||
+      url.password ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    ) {
+      return undefined;
+    }
+    return url.origin;
+  } catch {
+    return undefined;
+  }
+}
+
+export function isOriginAllowed(
+  origin: string | string[] | undefined,
+  allowedOrigins: readonly string[] = [],
+): boolean {
+  if (origin === undefined) return true;
+  if (typeof origin !== 'string') return false;
+  const normalizedOrigin = normalizeOrigin(origin);
+  if (!normalizedOrigin) return false;
+  return allowedOrigins.some(
+    (allowedOrigin) => normalizeOrigin(allowedOrigin) === normalizedOrigin,
+  );
 }

@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     globals: false,
     environment: 'node',
+    exclude: ['**/node_modules/**', '**/dist/**', '**/.git/**'],
     coverage: {
       reporter: ['text', 'json-summary'],
     },

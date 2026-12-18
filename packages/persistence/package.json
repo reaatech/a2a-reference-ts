@@ -6,7 +6,7 @@
   "author": "Rick Somers <rick@reaatech.com> (https://reaatech.com)",
   "repository": {
     "type": "git",
-    "url": "https://github.com/reaatech/a2a-reference-ts.git",
+    "url": "git+https://github.com/reaatech/a2a-reference-ts.git",
     "directory": "packages/persistence"
   },
   "homepage": "https://github.com/reaatech/a2a-reference-ts/tree/main/packages/persistence#readme",
@@ -14,6 +14,9 @@
     "url": "https://github.com/reaatech/a2a-reference-ts/issues"
   },
   "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,7 +27,9 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "publishConfig": {
     "access": "public"
   },
@@ -37,7 +42,7 @@
   "dependencies": {
     "@reaatech/a2a-reference-core": "workspace:*",
     "@reaatech/a2a-reference-observability": "workspace:*",
-    "ioredis": "^5.10.1"
+    "ioredis": "^6.2.0"
   },
   "peerDependencies": {
     "pg": "^8.14.1"
@@ -48,10 +53,11 @@
     }
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
-    "@types/pg": "^8.11.11",
-    "tsup": "^8.4.0",
-    "typescript": "^5.8.3",
-    "vitest": "^3.1.1"
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,6 +1,6 @@
 import { McpToolAdapter } from '@reaatech/a2a-reference-mcp-bridge';
-import { createA2AExpressApp } from '@reaatech/a2a-reference-server';
 import type { AgentExecutor } from '@reaatech/a2a-reference-server';
+import { createA2AExpressApp } from '@reaatech/a2a-reference-server';
 
 /**
  * MCP Bridge Demo

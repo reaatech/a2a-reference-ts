@@ -4,27 +4,43 @@ import { PostgresTaskStore } from './postgres.js';
 
 vi.mock('pg', () => ({ Pool: vi.fn() }));
 
-type MockClient = { query: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> };
+type QueryResult = { rows: Record<string, unknown>[]; rowCount?: number | null };
+type Query = (queryText: string, values?: unknown[]) => Promise<QueryResult>;
+type MockClient = {
+  query: ReturnType<typeof vi.fn<Query>>;
+  release: ReturnType<typeof vi.fn<() => void>>;
+};
 type MockPool = {
-  connect: ReturnType<typeof vi.fn>;
-  query: ReturnType<typeof vi.fn>;
-  end: ReturnType<typeof vi.fn>;
+  connect: ReturnType<typeof vi.fn<() => Promise<MockClient>>>;
+  query: ReturnType<typeof vi.fn<Query>>;
+  end: ReturnType<typeof vi.fn<() => Promise<void>>>;
 };
 
 let mockClient: MockClient;
 let mockPool: MockPool;
 
 beforeEach(() => {
-  mockClient = { query: vi.fn().mockResolvedValue({ rows: [] }), release: vi.fn() };
+  mockClient = {
+    query: vi.fn<Query>().mockResolvedValue({ rows: [] }),
+    release: vi.fn<() => void>(),
+  };
   mockPool = {
-    connect: vi.fn().mockResolvedValue(mockClient),
-    query: vi.fn().mockResolvedValue({ rows: [] }),
-    end: vi.fn(),
+    connect: vi.fn<() => Promise<MockClient>>().mockResolvedValue(mockClient),
+    query: vi.fn<Query>().mockResolvedValue({ rows: [] }),
+    end: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
   };
 });
 
-function createStore() {
-  return new PostgresTaskStore({ pool: mockPool as any });
+function createStore(schemaName?: string) {
+  return new PostgresTaskStore({ pool: mockPool, schemaName });
+}
+
+function readPrivateString(store: PostgresTaskStore, key: string): string {
+  const value: unknown = Reflect.get(store, key);
+  if (typeof value !== 'string') {
+    throw new TypeError(`Expected private field ${key} to be a string`);
+  }
+  return value;
 }
 
 function taskRow(overrides: Record<string, unknown> = {}) {
@@ -85,18 +101,18 @@ const fullTask: Task = {
 
 describe('constructor', () => {
   it('escapes schema name correctly', () => {
-    const s = new PostgresTaskStore({ pool: mockPool as any, schemaName: 'test"schema' });
-    expect((s as any).taskTable).toContain('"test""schema"');
-    expect((s as any).artifactTable).toContain('"test""schema"');
-    expect((s as any).historyTable).toContain('"test""schema"');
+    const s = createStore('test"schema');
+    expect(readPrivateString(s, 'taskTable')).toContain('"test""schema"');
+    expect(readPrivateString(s, 'artifactTable')).toContain('"test""schema"');
+    expect(readPrivateString(s, 'historyTable')).toContain('"test""schema"');
   });
 
   it('uses default table prefix when not provided', () => {
-    const s = new PostgresTaskStore({ pool: mockPool as any });
-    expect((s as any).tablePrefix).toBe('a2a');
-    expect((s as any).taskTable).toContain('"a2a_tasks"');
-    expect((s as any).artifactTable).toContain('"a2a_artifacts"');
-    expect((s as any).historyTable).toContain('"a2a_history"');
+    const s = createStore();
+    expect(readPrivateString(s, 'tablePrefix')).toBe('a2a');
+    expect(readPrivateString(s, 'taskTable')).toContain('"a2a_tasks"');
+    expect(readPrivateString(s, 'artifactTable')).toContain('"a2a_artifacts"');
+    expect(readPrivateString(s, 'historyTable')).toContain('"a2a_history"');
   });
 });
 
@@ -295,7 +311,7 @@ describe('get', () => {
     expect(result?.principal).toBeUndefined();
     expect(result?.tenantId).toBeUndefined();
     expect(result?.status.message).toBeDefined();
-    expect((result?.status.message as any).role).toBe('user');
+    expect(result?.status.message?.role).toBe('user');
     expect(result?.metadata).toEqual({ foo: 'bar' });
   });
 
@@ -334,7 +350,7 @@ describe('update', () => {
     );
     expect(updateCall).toBeDefined();
     expect(updateCall?.[0] as string).toContain('a2a_tasks');
-    expect(updateCall?.[1][6]).toBe('user-2');
+    expect(updateCall?.[1]?.[6]).toBe('user-2');
   });
 
   it('returns undefined for missing task', async () => {
@@ -518,8 +534,8 @@ describe('addHistory', () => {
     const insertCall = mockClient.query.mock.calls[2];
     expect(insertCall[0] as string).toContain('INSERT INTO');
     expect(insertCall[0] as string).toContain('a2a_history');
-    expect(insertCall[1][1]).toBe('user');
-    expect(insertCall[1][2]).toBe(JSON.stringify([{ kind: 'text', text: 'hello' }]));
+    expect(insertCall[1]?.[1]).toBe('user');
+    expect(insertCall[1]?.[2]).toBe(JSON.stringify([{ kind: 'text', text: 'hello' }]));
   });
 
   it('throws if task not found', async () => {
@@ -610,7 +626,7 @@ describe('addArtifact', () => {
     });
 
     const insertCall = mockClient.query.mock.calls[2];
-    expect(insertCall[1][5]).toBe(5); // index param
+    expect(insertCall[1]?.[5]).toBe(5); // index param
     expect(mockClient.query).toHaveBeenCalledTimes(4);
   });
 
@@ -626,7 +642,7 @@ describe('addArtifact', () => {
     });
 
     const insertCall = mockClient.query.mock.calls[2];
-    expect(insertCall[1][5]).toBe(0);
+    expect(insertCall[1]?.[5]).toBe(0);
   });
 
   it('rolls back on error', async () => {
@@ -650,7 +666,7 @@ describe('addArtifact', () => {
 
 describe('updateStatus', () => {
   it('updates task status', async () => {
-    mockPool.query.mockResolvedValueOnce({ rowCount: 1 });
+    mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
 
     await createStore().updateStatus('task-1', {
       state: 'working',
@@ -671,7 +687,7 @@ describe('updateStatus', () => {
   });
 
   it('throws if task not found', async () => {
-    mockPool.query.mockResolvedValueOnce({ rowCount: 0 });
+    mockPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
 
     await expect(createStore().updateStatus('missing', { state: 'completed' })).rejects.toThrow(
       'Task not found: missing',
@@ -715,7 +731,7 @@ describe('rowToTask', () => {
     const result = await createStore().get('task-1');
 
     expect(result?.status.message).toBeDefined();
-    expect((result?.status.message as any).role).toBe('user');
+    expect(result?.status.message?.role).toBe('user');
     expect(result?.metadata).toEqual({ key: 'value', nested: { a: 1 } });
     expect(result?.history?.[0].metadata).toEqual({ source: 'user' });
     expect(result?.artifacts?.[0].metadata).toEqual({ version: 2 });

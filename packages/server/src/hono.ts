@@ -14,15 +14,25 @@ import {
 } from '@reaatech/a2a-reference-core';
 import { defaultLogger } from '@reaatech/a2a-reference-observability';
 import { InMemoryTaskStore, type TaskStore } from '@reaatech/a2a-reference-persistence';
-import { Hono } from 'hono';
 import type { Context } from 'hono';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import type { AgentExecutor } from './executor.js';
-import { type HealthCheck, createHealthStatus } from './health.js';
+import { createHealthStatus, type HealthCheck } from './health.js';
 import { JsonRpcRouter } from './json-rpc.js';
 import { PushNotificationManager } from './push-notifications.js';
 import type { RateLimiter } from './rate-limiter.js';
-import { createEventBus, enforcePrincipal, filterByPrincipal, generateTaskId } from './shared.js';
+import {
+  createEventBus,
+  enforcePrincipal,
+  filterByPrincipal,
+  generateTaskId,
+  isHostAllowed,
+  isOriginAllowed,
+  publicPushNotificationConfig,
+  requireAuthenticatedPrincipal,
+} from './shared.js';
 
 export interface A2AHonoOptions {
   agentCard: AgentCard;
@@ -41,6 +51,8 @@ export interface A2AHonoOptions {
    * spoof them to evade or poison rate limits. Defaults to `false`.
    */
   trustProxyHeaders?: boolean;
+  allowedHosts?: string[];
+  allowedOrigins?: string[];
 }
 
 export interface A2AHonoShutdownOptions {
@@ -138,6 +150,24 @@ export function createA2AHonoApp(
     );
     return c.json({ error: 'Internal Server Error' }, 500);
   });
+
+  app.use(async (c, next) => {
+    const host = c.req.header('host') ?? new URL(c.req.url).host;
+    if (!isHostAllowed(host, options.allowedHosts)) {
+      return c.json({ error: 'Forbidden Host' }, 403);
+    }
+    if (!isOriginAllowed(c.req.header('origin'), options.allowedOrigins)) {
+      return c.json({ error: 'Forbidden Origin' }, 403);
+    }
+    return next();
+  });
+
+  app.use(
+    bodyLimit({
+      maxSize: 1024 * 1024,
+      onError: (c) => c.json({ error: 'Request body too large' }, 413),
+    }),
+  );
 
   // Rate limiting middleware
   const rateLimiter = options.rateLimiter;
@@ -559,40 +589,63 @@ export function createA2AHonoApp(
   });
 
   // Push notification config management
-  rpc.register('tasks/pushNotification/set', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/set', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const config = TaskPushNotificationConfigSchema.parse(params);
+    const config = TaskPushNotificationConfigSchema.extend({
+      taskId: z.string().min(1),
+    }).parse(params);
+    const task = await taskStore.get(config.taskId);
+    if (enforcePrincipal(task, auth) === undefined) {
+      throw new TaskNotFoundError(config.taskId);
+    }
     pushNotificationManager.register(config);
     return { ok: true, id: config.id };
   });
 
-  rpc.register('tasks/pushNotification/get', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/get', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string() }).parse(params);
+    const { taskId } = z.object({ taskId: z.string().min(1) }).parse(params);
+    const task = await taskStore.get(taskId);
     const config = pushNotificationManager.getConfig(taskId);
-    if (!config) {
+    if (enforcePrincipal(task, auth) === undefined || !config) {
       throw new TaskNotFoundError(taskId);
     }
-    return config;
+    return publicPushNotificationConfig(config);
   });
 
-  rpc.register('tasks/pushNotification/list', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/list', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string().optional() }).parse(params);
-    return { configs: pushNotificationManager.listConfigs(taskId) };
+    const { taskId } = z.object({ taskId: z.string().min(1).optional() }).parse(params);
+    const configs = [];
+    for (const config of pushNotificationManager.listConfigs(taskId)) {
+      if (!config.taskId) continue;
+      const task = await taskStore.get(config.taskId);
+      if (enforcePrincipal(task, auth) !== undefined) {
+        configs.push(publicPushNotificationConfig(config));
+      }
+    }
+    return { configs };
   });
 
-  rpc.register('tasks/pushNotification/delete', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/delete', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string() }).parse(params);
+    const { taskId } = z.object({ taskId: z.string().min(1) }).parse(params);
+    const task = await taskStore.get(taskId);
+    if (enforcePrincipal(task, auth) === undefined) {
+      throw new TaskNotFoundError(taskId);
+    }
     pushNotificationManager.unregister(taskId);
     return { ok: true };
   });

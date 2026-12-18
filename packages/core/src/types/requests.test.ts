@@ -171,6 +171,59 @@ describe('TaskPushNotificationConfigSchema', () => {
     const result = TaskPushNotificationConfigSchema.safeParse({});
     expect(result.success).toBe(false);
   });
+
+  it.each(['ftp://example.com/callback', 'file:///tmp/callback', 'javascript:alert(1)'])(
+    'rejects non-HTTP webhook URL %s',
+    (url) => {
+      const result = TaskPushNotificationConfigSchema.safeParse({ url });
+      expect(result.success).toBe(false);
+    },
+  );
+
+  it.each([
+    'https://user:password@example.com/callback',
+    'https://user@example.com/callback',
+    'https://:password@example.com/callback',
+  ])('rejects webhook URL credentials in %s', (url) => {
+    const result = TaskPushNotificationConfigSchema.safeParse({ url });
+    expect(result.success).toBe(false);
+  });
+
+  it.each([
+    'http://127.0.0.1/callback',
+    'http://10.1.2.3/callback',
+    'http://172.16.0.1/callback',
+    'http://192.168.1.1/callback',
+    'http://169.254.169.254/latest/meta-data',
+    'http://100.64.0.1/callback',
+    'http://192.0.2.1/callback',
+    'http://198.51.100.1/callback',
+    'http://203.0.113.1/callback',
+    'http://224.0.0.1/callback',
+    'http://0.0.0.0/callback',
+    'http://2130706433/callback',
+    'http://0x7f000001/callback',
+    'http://0177.0.0.1/callback',
+    'http://%31%32%37.0.0.1/callback',
+    'http://[::1]/callback',
+    'http://[::]/callback',
+    'http://[::ffff:127.0.0.1]/callback',
+    'http://[fc00::1]/callback',
+    'http://[fe80::1]/callback',
+    'http://[ff02::1]/callback',
+    'http://[2001:db8::1]/callback',
+  ])('rejects non-public literal webhook URL %s', (url) => {
+    const result = TaskPushNotificationConfigSchema.safeParse({ url });
+    expect(result.success).toBe(false);
+  });
+
+  it.each(['https://93.184.216.34/callback', 'https://[2606:4700:4700::1111]/callback'])(
+    'accepts public literal webhook URL %s',
+    (url) => {
+      const result = TaskPushNotificationConfigSchema.safeParse({ url });
+      expect(result.success).toBe(true);
+    },
+  );
 });
 
 describe('GetExtendedAgentCardRequestSchema', () => {

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TelemetryMeter, TelemetryProvider, TelemetrySpan, TelemetryTracer } from './index.js';
 import {
-  NoopSpan,
   createTaskCounter,
   createTaskDurationHistogram,
   getMeter,
   getTelemetryProvider,
   getTracer,
+  NoopSpan,
   setTelemetryProvider,
   withTaskSpan,
 } from './index.js';
-import type { TelemetryMeter, TelemetryProvider, TelemetrySpan, TelemetryTracer } from './index.js';
 
 describe('NoopSpan', () => {
   it('returns false from isRecording', () => {
@@ -274,20 +274,26 @@ describe('createTaskDurationHistogram', () => {
 describe('withTaskSpan', () => {
   it('starts and ends a span around the callback', async () => {
     const endSpy = vi.fn();
-    const startActiveSpanSpy = vi.fn(
-      async (_name: string, _options: unknown, fn: (span: TelemetrySpan) => Promise<unknown>) => {
-        const span = new NoopSpan();
-        span.end = endSpy;
-        const result = await fn(span);
-        span.end();
-        return result;
-      },
-    );
+    const startActiveSpan = async <T>(
+      _name: string,
+      optionsOrFn:
+        | { attributes?: Record<string, string | number | boolean>; kind?: string }
+        | ((span: TelemetrySpan) => Promise<T>),
+      maybeFn?: (span: TelemetrySpan) => Promise<T>,
+    ): Promise<T> => {
+      const fn = typeof optionsOrFn === 'function' ? optionsOrFn : maybeFn;
+      if (!fn) throw new Error('Missing span callback');
+      const span = new NoopSpan();
+      span.end = endSpy;
+      const result = await fn(span);
+      span.end();
+      return result;
+    };
     const tracer: TelemetryTracer = {
       startSpan() {
         return new NoopSpan();
       },
-      startActiveSpan: startActiveSpanSpy as unknown as TelemetryTracer['startActiveSpan'],
+      startActiveSpan,
     };
 
     const result = await withTaskSpan(tracer, 'task-1', 'process', async (span) => {
@@ -299,16 +305,24 @@ describe('withTaskSpan', () => {
   });
 
   it('includes task attributes in the span options', async () => {
-    const startActiveSpanSpy = vi.fn(
-      async (_name: string, _options: unknown, fn: (span: TelemetrySpan) => Promise<unknown>) => {
-        return fn(new NoopSpan());
-      },
-    );
+    const startActiveSpanSpy = vi.fn();
+    const startActiveSpan = async <T>(
+      name: string,
+      optionsOrFn:
+        | { attributes?: Record<string, string | number | boolean>; kind?: string }
+        | ((span: TelemetrySpan) => Promise<T>),
+      maybeFn?: (span: TelemetrySpan) => Promise<T>,
+    ): Promise<T> => {
+      const fn = typeof optionsOrFn === 'function' ? optionsOrFn : maybeFn;
+      if (!fn) throw new Error('Missing span callback');
+      startActiveSpanSpy(name, optionsOrFn, fn);
+      return fn(new NoopSpan());
+    };
     const tracer: TelemetryTracer = {
       startSpan() {
         return new NoopSpan();
       },
-      startActiveSpan: startActiveSpanSpy as unknown as TelemetryTracer['startActiveSpan'],
+      startActiveSpan,
     };
 
     await withTaskSpan(tracer, 'task-42', 'compute', async () => 'done');

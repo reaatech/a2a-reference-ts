@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { SignJWT, exportJWK, exportSPKI, generateKeyPair } from 'jose';
+import { exportJWK, exportSPKI, generateKeyPair, SignJWT } from 'jose';
 import { describe, expect, it } from 'vitest';
 import { JwtStrategy } from './jwt.js';
 

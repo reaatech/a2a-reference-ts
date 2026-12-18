@@ -1,10 +1,21 @@
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { describe, expect, it, vi } from 'vitest';
 import { McpToolAdapter } from './mcp-to-a2a.js';
+
+const mockTransport: Transport = {
+  async start() {},
+  async send() {},
+  async close() {},
+};
+
+function replaceClient(adapter: McpToolAdapter, client: unknown): void {
+  Reflect.set(adapter, 'client', client);
+}
 
 describe('McpToolAdapter', () => {
   it('constructs with options', () => {
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -34,7 +45,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -51,7 +62,7 @@ describe('McpToolAdapter', () => {
     });
 
     // Replace the internal client with our mock
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     const card = adapter.getAgentCard();
@@ -78,7 +89,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -94,7 +105,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     const card = adapter.getAgentCard();
@@ -117,7 +128,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -133,7 +144,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     const artifacts = await adapter.executeTask(
@@ -166,7 +177,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -182,7 +193,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await adapter.executeTask(
@@ -212,7 +223,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -228,7 +239,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await adapter.executeTask(
@@ -258,7 +269,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -274,7 +285,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     const artifacts = await adapter.executeTask(
@@ -301,7 +312,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -317,7 +328,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await expect(
@@ -344,7 +355,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -360,7 +371,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await expect(
@@ -383,7 +394,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -399,7 +410,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.disconnect();
     expect(mockClient.close).toHaveBeenCalled();
   });
@@ -412,7 +423,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -428,7 +439,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await expect(
@@ -450,7 +461,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -466,7 +477,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await expect(
@@ -487,7 +498,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -503,7 +514,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     const artifacts = await adapter.executeTask(
@@ -524,7 +535,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -540,7 +551,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await adapter.executeTask(
@@ -558,7 +569,7 @@ describe('McpToolAdapter', () => {
     };
 
     const adapter = new McpToolAdapter({
-      mcpTransport: {} as never,
+      mcpTransport: mockTransport,
       agentCardBase: {
         name: 'Bridge Agent',
         description: 'Bridge',
@@ -574,7 +585,7 @@ describe('McpToolAdapter', () => {
       },
     });
 
-    (adapter as unknown as Record<string, unknown>).client = mockClient;
+    replaceClient(adapter, mockClient);
     await adapter.initialize();
 
     await adapter.executeTask(

@@ -6,7 +6,7 @@ export const ArtifactSchema = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   parts: z.array(PartSchema),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   extensions: z.array(z.unknown()).optional(),
 });
 export type Artifact = z.infer<typeof ArtifactSchema>;

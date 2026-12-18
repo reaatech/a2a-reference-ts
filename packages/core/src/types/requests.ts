@@ -52,10 +52,114 @@ export const SubscribeToTaskRequestSchema = z.object({
 });
 export type SubscribeToTaskRequest = z.infer<typeof SubscribeToTaskRequestSchema>;
 
+function parseIpv4(address: string): number[] | null {
+  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(address)) return null;
+  const octets = address.split('.').map(Number);
+  return octets.every((octet) => octet <= 255) ? octets : null;
+}
+
+function isPublicIpv4(address: string): boolean {
+  const octets = parseIpv4(address);
+  if (!octets) return false;
+
+  const [a, b, c] = octets;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
+  if (a === 100 && b >= 64 && b <= 127) return false;
+  if (a === 169 && b === 254) return false;
+  if (a === 172 && b >= 16 && b <= 31) return false;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return false;
+  if (a === 192 && b === 88 && c === 99) return false;
+  if (a === 192 && b === 168) return false;
+  if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
+  if (a === 203 && b === 0 && c === 113) return false;
+  return true;
+}
+
+function parseIpv6(address: string): number[] | null {
+  if (address.includes('%')) return null;
+
+  let normalized = address;
+  if (normalized.includes('.')) {
+    const lastColon = normalized.lastIndexOf(':');
+    if (lastColon < 0) return null;
+    const octets = parseIpv4(normalized.slice(lastColon + 1));
+    if (!octets) return null;
+    const high = (octets[0] << 8) | octets[1];
+    const low = (octets[2] << 8) | octets[3];
+    normalized = `${normalized.slice(0, lastColon)}:${high.toString(16)}:${low.toString(16)}`;
+  }
+
+  const halves = normalized.split('::');
+  if (halves.length > 2) return null;
+
+  const parseGroups = (value: string): number[] | null => {
+    if (!value) return [];
+    const groups = value.split(':');
+    if (groups.some((group) => !/^[\da-f]{1,4}$/i.test(group))) return null;
+    return groups.map((group) => Number.parseInt(group, 16));
+  };
+
+  const left = parseGroups(halves[0]);
+  const right = parseGroups(halves[1] ?? '');
+  if (!left || !right) return null;
+
+  if (halves.length === 1) return left.length === 8 ? left : null;
+  const missing = 8 - left.length - right.length;
+  return missing >= 1 ? [...left, ...Array(missing).fill(0), ...right] : null;
+}
+
+function isPublicIpv6(address: string): boolean {
+  const groups = parseIpv6(address);
+  if (!groups) return false;
+
+  const [first, second] = groups;
+  if (first < 0x2000 || first > 0x3fff) return false;
+  if (first === 0x2001 && (second <= 0x01ff || second === 0x0db8)) return false;
+  if (first === 0x2002) return false;
+  if (first === 0x3fff && second <= 0x0fff) return false;
+  return true;
+}
+
+function isNonPublicIpLiteral(hostname: string): boolean {
+  if (hostname.startsWith('[') && hostname.endsWith(']')) {
+    return !isPublicIpv6(hostname.slice(1, -1));
+  }
+  return parseIpv4(hostname) !== null && !isPublicIpv4(hostname);
+}
+
+const PushNotificationUrlSchema = z
+  .string()
+  .url()
+  .superRefine((value, context) => {
+    let url: URL;
+    try {
+      url = new URL(value);
+    } catch {
+      return;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Webhook URL must use HTTP(S)' });
+      return;
+    }
+    if (url.username || url.password) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Webhook URL must not contain credentials',
+      });
+      return;
+    }
+    if (isNonPublicIpLiteral(url.hostname)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Webhook URL must not contain a non-public IP address',
+      });
+    }
+  });
+
 export const TaskPushNotificationConfigSchema = z.object({
   id: z.string().optional(),
   taskId: z.string().optional(),
-  url: z.string().url(),
+  url: PushNotificationUrlSchema,
   token: z.string().optional(),
   authentication: z.unknown().optional(),
 });

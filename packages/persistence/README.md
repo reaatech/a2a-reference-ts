@@ -5,26 +5,34 @@ Task store abstractions for A2A task persistence.
 ## Stores
 
 ### InMemoryTaskStore
+
 Fast, ephemeral storage for development and testing:
+
 ```ts
 const store = new InMemoryTaskStore();
 ```
 
 ### FileSystemTaskStore
+
 JSON file-based persistence with periodic flush:
+
 ```ts
 const store = new FileSystemTaskStore({ path: './data/tasks.json' });
 await store.load();
 ```
 
 ### RedisTaskStore
+
 Production-grade storage with Redis:
+
 ```ts
 const store = new RedisTaskStore({ redis: new Redis() });
 ```
 
 ### PostgresTaskStore
+
 Relational storage for audit-heavy deployments:
+
 ```ts
 import pg from 'pg';
 
@@ -34,6 +42,7 @@ await store.initialize();
 ```
 
 PostgresTaskStore auto-creates the following tables:
+
 - `a2a_tasks` — Task metadata and status
 - `a2a_history` — Message history (cascading delete)
 - `a2a_artifacts` — Artifact storage with ordering

@@ -231,7 +231,7 @@ describe('createA2AExpressApp edge cases', () => {
       });
     expect(res.status).toBe(200);
     expect(res.body.error).toBeDefined();
-    expect(res.body.error.message).toContain('Expected string');
+    expect(res.body.error.message).toContain('Invalid input: expected string');
   });
 
   it('returns 404 for subscribe when task belongs to different principal', async () => {

@@ -1,9 +1,10 @@
-import { createA2AExpressApp } from '@reaatech/a2a-reference-server';
+import { isIP } from 'node:net';
 import type {
   AgentExecutor,
   ExecutionContext,
   ExecutionEventBus,
 } from '@reaatech/a2a-reference-server';
+import { createA2AExpressApp } from '@reaatech/a2a-reference-server';
 
 const agentCard = {
   name: 'Hello Agent',
@@ -63,10 +64,45 @@ const executor: AgentExecutor = {
   },
 };
 
-const app = createA2AExpressApp({ agentCard, executor });
-
 const PORT = Number(process.env.PORT) || 3000;
-app.listen(PORT, () => {
-  console.log(`Hello Agent running at http://localhost:${PORT}`);
-  console.log(`Agent Card: http://localhost:${PORT}/.well-known/agent.json`);
+const HOST = process.env.HOST || '127.0.0.1';
+const ALLOW_REMOTE_ACCESS = process.env.ALLOW_REMOTE_ACCESS === 'true';
+
+function isLoopbackHost(host: string): boolean {
+  const normalized = host.toLowerCase().replace(/\.$/, '');
+  if (normalized === 'localhost') return true;
+  if (isIP(normalized) === 4) return normalized.startsWith('127.');
+  if (isIP(normalized) === 6) {
+    return new URL(`http://[${normalized}]`).hostname === '[::1]';
+  }
+  return false;
+}
+
+function parseList(value: string | undefined): string[] | undefined {
+  return value
+    ?.split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+if (!isLoopbackHost(HOST) && !ALLOW_REMOTE_ACCESS) {
+  throw new Error('ALLOW_REMOTE_ACCESS=true is required for non-loopback HOST values');
+}
+
+const allowedHosts = parseList(process.env.ALLOWED_HOSTS);
+if ((HOST === '0.0.0.0' || HOST === '::') && (!allowedHosts || allowedHosts.length === 0)) {
+  throw new Error('ALLOWED_HOSTS must be explicitly configured for wildcard HOST values');
+}
+
+const app = createA2AExpressApp({
+  agentCard,
+  executor,
+  allowedHosts,
+  allowedOrigins: parseList(process.env.ALLOWED_ORIGINS),
+});
+
+app.listen(PORT, HOST, () => {
+  const displayHost = HOST.includes(':') ? `[${HOST}]` : HOST;
+  console.log(`Hello Agent running at http://${displayHost}:${PORT}`);
+  console.log(`Agent Card: http://${displayHost}:${PORT}/.well-known/agent.json`);
 });

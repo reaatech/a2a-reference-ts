@@ -1,7 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@reaatech/a2a-reference-core": ["./packages/core/src/index.ts"],
       "@reaatech/a2a-reference-client": ["./packages/client/src/index.ts"],

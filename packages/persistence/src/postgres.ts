@@ -1,7 +1,7 @@
 import type { Artifact, Message, Task, TaskStatus } from '@reaatech/a2a-reference-core';
 import { A2AError, TaskNotFoundError } from '@reaatech/a2a-reference-core';
 import { defaultLogger } from '@reaatech/a2a-reference-observability';
-import type { Pool, PoolClient } from 'pg';
+
 import { applyHistoryLength } from './shared.js';
 import type { TaskStore } from './store.js';
 
@@ -12,8 +12,17 @@ import type { TaskStore } from './store.js';
  * by escaping double-quote characters (`"` → `""`) before interpolation into
  * quoted identifiers.
  */
+type PostgresQueryResult = { rows: Record<string, unknown>[]; rowCount?: number | null };
+type PostgresQuery = (queryText: string, values?: unknown[]) => Promise<PostgresQueryResult>;
+type PostgresPoolClient = { query: PostgresQuery; release: () => void };
+type PostgresPool = {
+  connect: () => Promise<PostgresPoolClient>;
+  query: PostgresQuery;
+  end: () => Promise<void>;
+};
+
 export interface PostgresTaskStoreOptions {
-  pool: Pool;
+  pool: PostgresPool;
   tablePrefix?: string;
   schemaName?: string;
 }
@@ -21,7 +30,7 @@ export interface PostgresTaskStoreOptions {
 const DEFAULT_TABLE_PREFIX = 'a2a';
 
 export class PostgresTaskStore implements TaskStore {
-  private pool: Pool;
+  private pool: PostgresPool;
   private schemaName: string;
   private tablePrefix: string;
   private taskTable: string;
@@ -335,7 +344,7 @@ export class PostgresTaskStore implements TaskStore {
       `SELECT COUNT(*) as total FROM ${this.taskTable} ${whereClause}`,
       params,
     );
-    const totalSize = Number.parseInt(countResult.rows[0].total, 10);
+    const totalSize = Number.parseInt(String(countResult.rows[0].total), 10);
 
     const pageSize = options?.pageSize ?? 50;
     const pageOffset = options?.pageToken ? Number.parseInt(options.pageToken, 10) * pageSize : 0;
@@ -375,7 +384,8 @@ export class PostgresTaskStore implements TaskStore {
       if (taskRow.rows.length === 0) return undefined;
 
       const terminalStates = ['completed', 'failed', 'canceled', 'rejected'];
-      if (terminalStates.includes(taskRow.rows[0].status_state)) {
+      const statusState = taskRow.rows[0].status_state;
+      if (typeof statusState === 'string' && terminalStates.includes(statusState)) {
         return undefined;
       }
 
@@ -494,7 +504,7 @@ export class PostgresTaskStore implements TaskStore {
 
   private async rowToTask(
     row: Record<string, unknown>,
-    maybeClient: PoolClient | undefined,
+    maybeClient: PostgresPoolClient | undefined,
     historyLength?: number,
   ): Promise<Task | undefined> {
     if (typeof row.id !== 'string' || !row.id) return undefined;
@@ -556,6 +566,12 @@ export class PostgresTaskStore implements TaskStore {
             : {}),
         }));
 
+      const statusTimestamp =
+        row.status_timestamp instanceof Date
+          ? row.status_timestamp.toISOString()
+          : typeof row.status_timestamp === 'string'
+            ? row.status_timestamp
+            : undefined;
       const statusState = row.status_state;
       const validStates = [
         'submitted',
@@ -577,7 +593,7 @@ export class PostgresTaskStore implements TaskStore {
         ...(typeof row.context_id === 'string' ? { contextId: row.context_id } : {}),
         status: {
           state: state as Task['status']['state'],
-          ...(typeof row.status_timestamp === 'string' ? { timestamp: row.status_timestamp } : {}),
+          ...(statusTimestamp !== undefined ? { timestamp: statusTimestamp } : {}),
           ...(row.status_message ? { message: parseJsonField(row.status_message) as Message } : {}),
         },
         ...(history.length > 0 ? { history } : {}),

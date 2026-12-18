@@ -15,18 +15,15 @@ export interface TelemetryTracer {
       kind?: string;
     },
   ): TelemetrySpan;
-  startActiveSpan<F extends (span: TelemetrySpan) => Promise<unknown>>(
-    name: string,
-    fn: F,
-  ): Promise<ReturnType<F>>;
-  startActiveSpan<F extends (span: TelemetrySpan) => Promise<unknown>>(
+  startActiveSpan<T>(name: string, fn: (span: TelemetrySpan) => Promise<T>): Promise<T>;
+  startActiveSpan<T>(
     name: string,
     options: {
       attributes?: Record<string, string | number | boolean>;
       kind?: string;
     },
-    fn: F,
-  ): Promise<ReturnType<F>>;
+    fn: (span: TelemetrySpan) => Promise<T>,
+  ): Promise<T>;
 }
 
 export interface TelemetryMeter {

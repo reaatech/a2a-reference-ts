@@ -512,8 +512,27 @@ describe('createA2AExpressApp', () => {
       capabilities: { ...testAgentCard.capabilities, pushNotifications: true },
     };
 
+    async function createPushApp() {
+      const taskStore = new InMemoryTaskStore();
+      for (const taskId of ['task-1', 'task-2', 'task-3', 'task-4']) {
+        await taskStore.create({
+          id: taskId,
+          status: { state: 'submitted', timestamp: new Date().toISOString() },
+          history: [],
+          metadata: {},
+          principal: 'anonymous',
+        });
+      }
+      return createA2AExpressApp({
+        agentCard: pushAgentCard,
+        executor: echoExecutor,
+        taskStore,
+        authStrategy: new NoneStrategy(),
+      });
+    }
+
     it('tasks/pushNotification/set registers config', async () => {
-      const app = createA2AExpressApp({ agentCard: pushAgentCard, executor: echoExecutor });
+      const app = await createPushApp();
       const res = await request(app)
         .post('/')
         .send({
@@ -528,7 +547,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/get returns config', async () => {
-      const app = createA2AExpressApp({ agentCard: pushAgentCard, executor: echoExecutor });
+      const app = await createPushApp();
       await request(app)
         .post('/')
         .send({
@@ -551,7 +570,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/list returns configs', async () => {
-      const app = createA2AExpressApp({ agentCard: pushAgentCard, executor: echoExecutor });
+      const app = await createPushApp();
       await request(app)
         .post('/')
         .send({
@@ -572,7 +591,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/delete removes config', async () => {
-      const app = createA2AExpressApp({ agentCard: pushAgentCard, executor: echoExecutor });
+      const app = await createPushApp();
       await request(app)
         .post('/')
         .send({
@@ -806,8 +825,15 @@ describe('createA2AExpressApp', () => {
   });
 
   describe('push notification not-supported', () => {
+    const createApp = () =>
+      createA2AExpressApp({
+        agentCard: testAgentCard,
+        executor: echoExecutor,
+        authStrategy: new NoneStrategy(),
+      });
+
     it('tasks/pushNotification/set throws when not supported', async () => {
-      const app = createA2AExpressApp({ agentCard: testAgentCard, executor: echoExecutor });
+      const app = createApp();
       const res = await request(app)
         .post('/')
         .send({
@@ -822,7 +848,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/get throws when not supported', async () => {
-      const app = createA2AExpressApp({ agentCard: testAgentCard, executor: echoExecutor });
+      const app = createApp();
       const res = await request(app)
         .post('/')
         .send({
@@ -837,7 +863,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/list throws when not supported', async () => {
-      const app = createA2AExpressApp({ agentCard: testAgentCard, executor: echoExecutor });
+      const app = createApp();
       const res = await request(app).post('/').send({
         jsonrpc: '2.0',
         id: 1,
@@ -850,7 +876,7 @@ describe('createA2AExpressApp', () => {
     });
 
     it('tasks/pushNotification/delete throws when not supported', async () => {
-      const app = createA2AExpressApp({ agentCard: testAgentCard, executor: echoExecutor });
+      const app = createApp();
       const res = await request(app)
         .post('/')
         .send({

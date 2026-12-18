@@ -93,7 +93,7 @@ describe('RedisTaskStore', () => {
 
   beforeEach(() => {
     mockRedis = createMockRedis();
-    store = new RedisTaskStore({ redis: mockRedis as unknown as import('ioredis').Redis });
+    store = new RedisTaskStore({ redis: mockRedis });
   });
 
   it('creates and gets a task', async () => {
@@ -271,7 +271,7 @@ describe('RedisTaskStore', () => {
 
   it('uses custom key prefix', async () => {
     const customStore = new RedisTaskStore({
-      redis: mockRedis as unknown as import('ioredis').Redis,
+      redis: mockRedis,
       keyPrefix: 'custom',
     });
     await customStore.create({

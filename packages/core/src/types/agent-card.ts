@@ -31,7 +31,7 @@ export const HttpSecuritySchemeSchema = z.object({
 export type HttpSecurityScheme = z.infer<typeof HttpSecuritySchemeSchema>;
 
 // OAuth 2.0 flow definitions (A2A spec §4.5.7–4.5.10).
-const OAuthScopesSchema = z.record(z.string());
+const OAuthScopesSchema = z.record(z.string(), z.string());
 
 export const AuthorizationCodeOAuthFlowSchema = z.object({
   authorizationUrl: z.string().url(),
@@ -102,7 +102,7 @@ export const SkillSchema = z.object({
   examples: z.array(z.string()).optional(),
   inputModes: z.array(z.string()).optional(),
   outputModes: z.array(z.string()).optional(),
-  parameters: z.record(z.unknown()).optional(),
+  parameters: z.record(z.string(), z.unknown()).optional(),
 });
 export type Skill = z.infer<typeof SkillSchema>;
 
@@ -134,8 +134,8 @@ export const AgentCardSchema = z.object({
       credentials: z.string().optional(),
     })
     .optional(),
-  securitySchemes: z.record(SecuritySchemeSchema).optional(),
-  securityRequirements: z.array(z.record(z.array(z.string()))).optional(),
+  securitySchemes: z.record(z.string(), SecuritySchemeSchema).optional(),
+  securityRequirements: z.array(z.record(z.string(), z.array(z.string()))).optional(),
   security: z.unknown().optional(),
   defaultInputModes: z.array(z.string()),
   defaultOutputModes: z.array(z.string()),

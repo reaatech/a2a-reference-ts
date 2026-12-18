@@ -5,19 +5,25 @@ Pluggable authentication and authorization for A2A agents.
 ## Strategies
 
 ### NoneStrategy
+
 For development and open agents:
+
 ```ts
 const auth = new NoneStrategy();
 ```
 
 ### ApiKeyStrategy
+
 Header-based API key validation:
+
 ```ts
 const auth = new ApiKeyStrategy({ keys: new Set(['sk-1234']) });
 ```
 
 ### JwtStrategy
+
 RS256 JWT Bearer token validation with JWKS support:
+
 ```ts
 const auth = new JwtStrategy({
   issuer: 'https://auth.example.com',
@@ -27,7 +33,9 @@ const auth = new JwtStrategy({
 ```
 
 ### OAuth2Strategy
+
 Full OAuth2 flow for production deployments:
+
 ```ts
 const auth = new OAuth2Strategy({
   issuer: 'https://auth.example.com',

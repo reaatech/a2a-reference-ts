@@ -36,6 +36,7 @@ This monorepo implements Google's Agent-to-Agent (A2A) protocol in TypeScript wi
 ## Data Flow
 
 ### Sync Task (JSON-RPC)
+
 ```
 Client ──POST /──► Server ──► AgentExecutor ──► TaskStore
                      │                            │
@@ -43,6 +44,7 @@ Client ──POST /──► Server ──► AgentExecutor ──► TaskStore
 ```
 
 ### Streaming Task (SSE)
+
 ```
 Client ──POST /tasks/sendSubscribe ──► Server ──► AgentExecutor
                      │
@@ -52,6 +54,7 @@ Client ──POST /tasks/sendSubscribe ──► Server ──► AgentExecutor
 ```
 
 ### Push Notifications
+
 ```
 Agent ──► PushNotificationManager ──► HTTP POST ──► Client Webhook
                 │
@@ -60,6 +63,7 @@ Agent ──► PushNotificationManager ──► HTTP POST ──► Client Web
 ```
 
 ### Rate Limiting
+
 ```
 Request ──► RateLimiter.check() ──► allowed? ──► 200 (with X-RateLimit-Remaining)
                                       │
@@ -67,6 +71,7 @@ Request ──► RateLimiter.check() ──► allowed? ──► 200 (with X-R
 ```
 
 ## Health Checks
+
 ```
 GET /healthz ──► createHealthStatus() ──► Check task store
                   │                         ├── Custom health checks

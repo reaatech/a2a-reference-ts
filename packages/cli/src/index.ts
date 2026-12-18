@@ -2,6 +2,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 interface ScaffoldOptions {
   name: string;
@@ -11,7 +12,7 @@ interface ScaffoldOptions {
   dir: string;
 }
 
-async function scaffold(options: ScaffoldOptions): Promise<void> {
+export async function scaffold(options: ScaffoldOptions): Promise<void> {
   const { name, framework, auth, mcp, dir } = options;
   const targetDir = resolve(dir);
 
@@ -33,16 +34,16 @@ async function scaffold(options: ScaffoldOptions): Promise<void> {
           start: 'node dist/index.js',
         },
         dependencies: {
-          '@reaatech/a2a-reference-core': '^0.1.0',
-          '@reaatech/a2a-reference-server': '^0.1.0',
-          ...(auth !== 'none' ? { '@reaatech/a2a-reference-auth': '^0.1.0' } : {}),
-          ...(mcp ? { '@reaatech/a2a-reference-mcp-bridge': '^0.1.0' } : {}),
+          '@reaatech/a2a-reference-core': '^0.3.0',
+          '@reaatech/a2a-reference-server': '^0.3.0',
+          ...(auth !== 'none' ? { '@reaatech/a2a-reference-auth': '^0.2.1' } : {}),
+          ...(mcp ? { '@reaatech/a2a-reference-mcp-bridge': '^0.2.0' } : {}),
           ...(framework === 'hono' ? { '@hono/node-server': '^1.0.0' } : {}),
         },
         devDependencies: {
-          typescript: '^5.8.0',
-          tsx: '^4.19.0',
-          '@types/node': '^25.0.0',
+          typescript: '^6.0.3',
+          tsx: '^4.23.16',
+          '@types/node': '^26.6.12',
         },
       },
       null,
@@ -88,11 +89,11 @@ async function scaffold(options: ScaffoldOptions): Promise<void> {
 
 Next steps:
   cd ${name}
-  npm install
-  npm run dev
+  pnpm install
+  pnpm dev
 
-Your agent will be available at http://localhost:3001
-Agent Card: http://localhost:3001/.well-known/agent.json
+Your agent will be available at http://127.0.0.1:3001
+Agent Card: http://127.0.0.1:3001/.well-known/agent.json
 `);
 }
 
@@ -187,10 +188,14 @@ const app = createA2AExpressApp({
   // taskStore: new InMemoryTaskStore(),
 });
 
-const PORT = process.env.PORT ?? 3001;
-const server = app.listen(PORT, () => {
-  defaultLogger.info(\`${name} running on http://localhost:\${PORT}\`);
-  defaultLogger.info(\`Agent Card: http://localhost:\${PORT}/.well-known/agent.json\`);
+const PORT = Number(process.env.PORT ?? '3001');
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('PORT must be an integer between 1 and 65535');
+}
+const HOST = process.env.HOST ?? '127.0.0.1';
+const server = app.listen(PORT, HOST, () => {
+  defaultLogger.info(\`${name} running on http://\${HOST}:\${PORT}\`);
+  defaultLogger.info(\`Agent Card: http://\${HOST}:\${PORT}/.well-known/agent.json\`);
 });
 
 process.on('SIGTERM', async () => {
@@ -214,17 +219,20 @@ const app = createA2AHonoApp({
   // rateLimiter: new RateLimiter({ maxRequests: 100 }),
 });
 
-const PORT = process.env.PORT ?? 3001;
+const PORT = Number(process.env.PORT ?? '3001');
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  throw new Error('PORT must be an integer between 1 and 65535');
+}
+const HOST = process.env.HOST ?? '127.0.0.1';
 
-serve({ fetch: app.fetch, port: PORT }, (info) => {
-  defaultLogger.info(\`${name} running on http://localhost:\${info.port}\`);
-  defaultLogger.info(\`Agent Card: http://localhost:\${info.port}/.well-known/agent.json\`);
+serve({ fetch: app.fetch, port: PORT, hostname: HOST }, (info) => {
+  defaultLogger.info(\`${name} running on http://\${HOST}:\${info.port}\`);
+  defaultLogger.info(\`Agent Card: http://\${HOST}:\${info.port}/.well-known/agent.json\`);
 });
 `;
 }
 
-async function main() {
-  const args = process.argv.slice(2);
+export async function main(args: string[] = process.argv.slice(2)): Promise<void> {
   const command = args[0];
 
   if (command === 'init' || command === 'new') {
@@ -267,7 +275,9 @@ Examples:
   }
 }
 
-main().catch((err) => {
-  process.stderr.write(`Error: ${err instanceof Error ? err.message : err}\n`);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    process.stderr.write(`Error: ${err instanceof Error ? err.message : err}\n`);
+    process.exit(1);
+  });
+}
