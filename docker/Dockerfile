@@ -20,12 +20,12 @@ RUN pnpm build
 FROM base AS production
 WORKDIR /app
 COPY --from=builder /app ./
-RUN pnpm install --prod --frozen-lockfile
+RUN pnpm --filter @reaatech/a2a-reference-example-hello-agent deploy --prod /app/runtime
 
 FROM gcr.io/distroless/nodejs26-debian13:nonroot AS runner
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=production --chown=nonroot:nonroot /app /app
+COPY --from=production --chown=nonroot:nonroot /app/runtime /app
 
 EXPOSE 3000
-CMD ["/app/examples/01-hello-agent/dist/index.js"]
+CMD ["/app/dist/index.js"]
