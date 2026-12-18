@@ -31,15 +31,25 @@ const testAgentCard = {
   ],
 };
 
+let notifyExecutionStarted: () => void = () => undefined;
+const executionStarted = new Promise<void>((resolve) => {
+  notifyExecutionStarted = resolve;
+});
+let finishExecution: () => void = () => undefined;
+const executionGate = new Promise<void>((resolve) => {
+  finishExecution = resolve;
+});
+
 const slowExecutor: AgentExecutor = {
   async execute(_ctx: ExecutionContext, bus: ExecutionEventBus) {
-    bus.emitStatusUpdate({ kind: 'status', status: { state: 'working' } });
-    await new Promise((r) => setTimeout(r, 50));
-    bus.emitArtifactUpdate({
+    await bus.emitStatusUpdate({ kind: 'status', status: { state: 'working' } });
+    notifyExecutionStarted();
+    await executionGate;
+    await bus.emitArtifactUpdate({
       kind: 'artifact',
       artifact: { parts: [{ kind: 'text', text: 'Done' }] },
     });
-    bus.emitStatusUpdate({ kind: 'status', status: { state: 'completed' } });
+    await bus.emitStatusUpdate({ kind: 'status', status: { state: 'completed' } });
   },
 };
 
@@ -60,7 +70,6 @@ afterAll(async () => {
 
 describe('A2AClient edge cases', () => {
   it('cancelTask cancels a running task', async () => {
-    // Use sendSubscribe so the task is still running when we cancel
     const gen = client.sendSubscribe({
       messageId: 'msg-cancel',
       role: 'user',
@@ -69,10 +78,14 @@ describe('A2AClient edge cases', () => {
     const first = await gen.next();
     expect(first.value).toBeDefined();
     const taskId = (first.value as { kind: 'task'; task: { id: string } }).task.id;
-    const canceled = await client.cancelTask(taskId);
-    expect(canceled.status.state).toBe('canceled');
-    // drain generator
-    await gen.return?.(undefined);
+    await executionStarted;
+    try {
+      const canceled = await client.cancelTask(taskId);
+      expect(canceled.status.state).toBe('canceled');
+    } finally {
+      finishExecution();
+      await gen.return?.(undefined);
+    }
   });
 
   it('getTask throws TaskNotFoundError for missing task', async () => {

@@ -1,7 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createLogger, defaultLogger, withCorrelationId } from './index.js';
 
 describe('observability', () => {
@@ -68,9 +68,13 @@ describe('observability', () => {
         'redaction test',
       );
       await logger.flush();
-      for (let attempt = 0; attempt < 100 && !existsSync(destination); attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
+      await vi.waitFor(
+        () => {
+          if (!existsSync(destination)) throw new Error('Log file not created');
+          expect(readFileSync(destination, 'utf8')).toContain('[REDACTED]');
+        },
+        { timeout: 5000, interval: 10 },
+      );
       const output = readFileSync(destination, 'utf8');
       expect(output).toContain('[REDACTED]');
       expect(output).not.toContain('secret-api-key');
