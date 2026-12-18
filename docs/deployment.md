@@ -82,6 +82,8 @@ const app = createA2AExpressApp({
 
 ### Rate Limiting
 
+Express routes allow 100 requests per client IP per minute by default, before authentication. A custom `RateLimiter` adds another limit:
+
 ```ts
 import { RateLimiter } from '@reaatech/a2a-reference-server';
 

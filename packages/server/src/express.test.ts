@@ -447,6 +447,23 @@ describe('createA2AExpressApp', () => {
   });
 
   describe('rate limiting', () => {
+    it('limits every client by default before authentication', async () => {
+      const app = createA2AExpressApp({
+        agentCard: testAgentCard,
+        executor: echoExecutor,
+        authStrategy: new ApiKeyStrategy({ keys: new Set(['secret']) }),
+      });
+
+      for (let i = 0; i < 100; i++) {
+        const res = await request(app).get('/.well-known/agent.json');
+        expect(res.status).toBe(401);
+      }
+
+      const res = await request(app).get('/.well-known/agent.json');
+      expect(res.status).toBe(429);
+      expect(res.headers['retry-after']).toBeDefined();
+    });
+
     it('requests under limit succeed', async () => {
       const limiter = new RateLimiter({ windowMs: 60000, maxRequests: 10 });
       const app = createA2AExpressApp({
