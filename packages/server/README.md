@@ -61,6 +61,8 @@ const app = createA2AExpressApp({
 
 ### Rate Limiting
 
+Express routes allow 100 requests per client IP per minute by default, before authentication. A custom `RateLimiter` adds another limit:
+
 ```ts
 import { RateLimiter } from '@reaatech/a2a-reference-server';
 
@@ -132,7 +134,7 @@ const app = createA2AExpressApp({
 | `executor`                | `AgentExecutor`           | required                          | Your agent logic                                                                            |
 | `taskStore`               | `TaskStore`               | `InMemoryTaskStore`               | Task persistence                                                                            |
 | `authStrategy`            | `AuthStrategy`            | none                              | Authentication                                                                              |
-| `rateLimiter`             | `RateLimiter`             | none                              | Request rate limiting                                                                       |
+| `rateLimiter`             | `RateLimiter`             | none                              | Additional request rate limit (100 requests/minute applies by default)                      |
 | `extendedAgentCard`       | `Record<string, unknown>` | none                              | Extended metadata                                                                           |
 | `pushNotificationManager` | `PushNotificationManager` | auto                              | Webhook delivery                                                                            |
 | `healthChecks`            | `HealthCheck[]`           | none                              | Custom health probes                                                                        |
