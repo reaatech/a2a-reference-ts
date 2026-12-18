@@ -1,10 +1,12 @@
-import { type Logger, defaultLogger } from '@reaatech/a2a-reference-observability';
+import { defaultLogger, type Logger } from '@reaatech/a2a-reference-observability';
+
+type RateLimitLogger = Pick<Logger, 'warn'>;
 
 export interface RateLimiterOptions {
   windowMs?: number;
   maxRequests?: number;
   keyFn?: (req: { ip?: string; headers: Record<string, string | string[] | undefined> }) => string;
-  logger?: Logger;
+  logger?: RateLimitLogger;
 }
 
 interface WindowEntry {
@@ -23,7 +25,7 @@ export class RateLimiter {
   private windowMs: number;
   private maxRequests: number;
   private keyFn: NonNullable<RateLimiterOptions['keyFn']>;
-  private logger: Logger;
+  private logger: RateLimitLogger;
   private cleanupInterval: ReturnType<typeof setInterval>;
 
   constructor(options?: RateLimiterOptions) {

@@ -34,17 +34,17 @@ The A2A server framework provides a Hono adapter (`createA2AHonoApp`) that is na
 
 ## Limitations
 
-| Feature | Express | Hono | Edge (CF/Deno/Bun) |
-|---------|---------|------|-------------------|
-| SSE Streaming | ✅ | ✅ | ✅ (ReadableStream) |
-| InMemoryTaskStore | ✅ | ✅ | ⚠️ (volatile) |
-| FileSystemTaskStore | ✅ | ✅ | ❌ (no FS access) |
-| RedisTaskStore | ✅ | ✅ | ⚠️ (via Upstash) |
-| PostgresTaskStore | ✅ | ✅ | ⚠️ (via neon/serverless) |
-| Rate Limiting | ✅ | ✅ | ✅ |
-| Health Checks | ✅ | ✅ | ✅ |
-| Auth (API Key/JWT/OAuth2) | ✅ | ✅ | ✅ |
-| Push Notifications | ✅ | ✅ | ⚠️ (via webhooks) |
+| Feature                   | Express | Hono         | Edge (CF/Deno/Bun)                                     |
+| ------------------------- | ------- | ------------ | ------------------------------------------------------ |
+| SSE Streaming             | ✅      | ✅           | ✅ (ReadableStream)                                    |
+| InMemoryTaskStore         | ✅      | ✅           | ⚠️ (volatile)                                          |
+| FileSystemTaskStore       | ✅      | ✅           | ❌ (no FS access)                                      |
+| RedisTaskStore            | ✅      | ✅           | ⚠️ (via Upstash)                                       |
+| PostgresTaskStore         | ✅      | ✅           | ⚠️ (via neon/serverless)                               |
+| Rate Limiting             | ✅      | ✅           | ✅                                                     |
+| Health Checks             | ✅      | ✅           | ✅                                                     |
+| Auth (API Key/JWT/OAuth2) | ✅      | ✅           | ✅                                                     |
+| Push Notifications        | ✅      | ✅ (Node.js) | ❌ (current webhook manager requires Node.js DNS APIs) |
 
 ## Recommended Task Stores for Edge
 

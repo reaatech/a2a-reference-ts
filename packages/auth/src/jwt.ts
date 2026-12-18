@@ -1,6 +1,6 @@
 import { A2AError } from '@reaatech/a2a-reference-core';
-import { type Logger, defaultLogger } from '@reaatech/a2a-reference-observability';
-import { type JWTVerifyResult, createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
+import { defaultLogger, type Logger } from '@reaatech/a2a-reference-observability';
+import { createRemoteJWKSet, importSPKI, type JWTVerifyResult, jwtVerify } from 'jose';
 import type { AuthContext, AuthResult, AuthStrategy } from './strategy.js';
 import { extractScopes } from './utils.js';
 
@@ -25,7 +25,7 @@ export class JwtStrategy implements AuthStrategy {
     if (options.jwksUri) {
       try {
         this.jwksCache = createRemoteJWKSet(new URL(options.jwksUri));
-      } catch (err) {
+      } catch {
         throw new A2AError(
           'InvalidJwksUri',
           `Invalid jwksUri: ${options.jwksUri} — must be a valid URL`,

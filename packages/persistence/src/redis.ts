@@ -1,15 +1,30 @@
 import type { Artifact, Message, Task, TaskStatus } from '@reaatech/a2a-reference-core';
-import type { Redis } from 'ioredis';
 import { applyHistoryLength, getTaskHistoryLength } from './shared.js';
 import type { TaskStore } from './store.js';
 
+type RedisPipeline = {
+  set: (key: string, value: string) => RedisPipeline;
+  get: (key: string) => RedisPipeline;
+  sadd: (key: string, ...members: string[]) => RedisPipeline;
+  exec: () => Promise<[Error | null, unknown][] | null>;
+};
+
+type RedisTaskClient = {
+  set: (key: string, value: string) => Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
+  sadd: (key: string, ...members: string[]) => Promise<number>;
+  smembers: (key: string) => Promise<string[]>;
+  pipeline: () => RedisPipeline;
+  quit: () => Promise<unknown>;
+};
+
 export interface RedisTaskStoreOptions {
-  redis: Redis;
+  redis: RedisTaskClient;
   keyPrefix?: string;
 }
 
 export class RedisTaskStore implements TaskStore {
-  private redis: Redis;
+  private redis: RedisTaskClient;
   private keyPrefix: string;
   private taskIndexKey: string;
 

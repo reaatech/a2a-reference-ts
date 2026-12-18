@@ -2,6 +2,6 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'a2a-agents'
+  - job_name: "a2a-agents"
     static_configs:
-      - targets: ['hello-agent:3000']
+      - targets: ["hello-agent:3000"]

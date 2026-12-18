@@ -14,8 +14,8 @@ import type {
   TaskState,
   TaskStatusUpdateEvent,
 } from '@reaatech/a2a-reference-core';
-import { createLogger } from '@reaatech/a2a-reference-observability';
 import type { Logger } from '@reaatech/a2a-reference-observability';
+import { createLogger } from '@reaatech/a2a-reference-observability';
 
 export interface A2aAsMcpServerOptions {
   a2aAgentUrl: string;
@@ -69,7 +69,7 @@ export class A2aAsMcpServer {
         parts: [{ kind: 'data', data: args ?? {} }],
       };
 
-      this.logger.debug({ skillId: name, args }, 'Sending message to A2A agent');
+      this.logger.debug({ skillId: name }, 'Sending message to A2A agent');
       const task = await this.client.sendMessage(message);
 
       const streamingSupported = this.agentCard?.capabilities.streaming ?? false;

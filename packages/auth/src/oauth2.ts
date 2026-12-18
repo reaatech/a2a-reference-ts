@@ -1,7 +1,7 @@
 import { A2AError } from '@reaatech/a2a-reference-core';
-import { type Logger, defaultLogger } from '@reaatech/a2a-reference-observability';
-import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
+import { defaultLogger, type Logger } from '@reaatech/a2a-reference-observability';
 import type { JWTPayload } from 'jose';
+import { createRemoteJWKSet, importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
 import type { AuthContext, AuthResult, AuthStrategy } from './strategy.js';
 import { extractScopes } from './utils.js';
@@ -83,7 +83,7 @@ export class OAuth2Strategy implements AuthStrategy {
     if (options.jwksUri) {
       try {
         this.jwksCache = createRemoteJWKSet(new URL(options.jwksUri));
-      } catch (err) {
+      } catch {
         throw new A2AError(
           'InvalidJwksUri',
           `Invalid jwksUri: ${options.jwksUri} — must be a valid URL`,
@@ -224,8 +224,7 @@ export class OAuth2Strategy implements AuthStrategy {
       });
 
       if (!response.ok) {
-        const errorBody = await response.text().catch(() => '');
-        this.logger.error({ body: errorBody }, 'oauth2 token request failed');
+        this.logger.error({ status: response.status }, 'oauth2 token request failed');
         throw new A2AError(
           'TokenRequestFailed',
           `token request failed with status ${response.status}`,

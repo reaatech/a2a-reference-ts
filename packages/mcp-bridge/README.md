@@ -28,11 +28,11 @@ await mcpServer.start({ transport: 'stdio' });
 
 ## Schema Mapping
 
-| MCP Concept | A2A Concept |
-|-------------|-------------|
-| `tools/list` | `skills` array in Agent Card |
-| Tool input schema | Skill parameters (JSON Schema) |
-| `tools/call` result | Artifact with `parts` |
-| Resource | Artifact with URI addressing |
-| Prompt | Message template |
-| Sampling | `input-required` task state |
+| MCP Concept         | A2A Concept                    |
+| ------------------- | ------------------------------ |
+| `tools/list`        | `skills` array in Agent Card   |
+| Tool input schema   | Skill parameters (JSON Schema) |
+| `tools/call` result | Artifact with `parts`          |
+| Resource            | Artifact with URI addressing   |
+| Prompt              | Message template               |
+| Sampling            | `input-required` task state    |

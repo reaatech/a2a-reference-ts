@@ -13,6 +13,7 @@ const client = new A2AClient({ baseUrl: 'http://localhost:3000' });
 ## Methods
 
 ### Discovery
+
 ```ts
 const card = await client.getAgentCard();
 // Or discover from a DID
@@ -20,6 +21,7 @@ const card = await A2AClient.fromCardUrl('http://example.com/.well-known/agent.j
 ```
 
 ### Task Management
+
 ```ts
 // Create a task (sync)
 const task = await client.sendMessage({
@@ -39,6 +41,7 @@ const task = await client.cancelTask('task-123');
 ```
 
 ### SSE Streaming
+
 ```ts
 // Create and stream
 for await (const event of client.sendSubscribe({
@@ -65,8 +68,8 @@ for await (const event of client.subscribe('task-123')) {
 ```ts
 const client = new A2AClient({
   baseUrl: 'http://localhost:3000',
-  agentCardTtlMs: 300_000,    // Cache agent card for 5 minutes
-  maxRetries: 3,               // Retry on failure
-  retryDelayMs: 200,           // Base delay for exponential backoff
+  agentCardTtlMs: 300_000, // Cache agent card for 5 minutes
+  maxRetries: 3, // Retry on failure
+  retryDelayMs: 200, // Base delay for exponential backoff
 });
 ```

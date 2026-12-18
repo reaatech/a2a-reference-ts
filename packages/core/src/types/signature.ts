@@ -9,8 +9,9 @@
  *
  * @module
  */
+
+import type { FlattenedVerifyGetKey, CryptoKey as JoseCryptoKey, JWK, KeyObject } from 'jose';
 import { base64url, createRemoteJWKSet, flattenedVerify, importSPKI, importX509 } from 'jose';
-import type { FlattenedVerifyGetKey, JWK, CryptoKey as JoseCryptoKey, KeyObject } from 'jose';
 import { z } from 'zod';
 import { A2AError } from './errors.js';
 
@@ -24,7 +25,7 @@ import { A2AError } from './errors.js';
 export const AgentCardSignatureSchema = z.object({
   protected: z.string().min(1),
   signature: z.string().min(1),
-  header: z.record(z.unknown()).optional(),
+  header: z.record(z.string(), z.unknown()).optional(),
 });
 
 export type AgentCardSignature = z.infer<typeof AgentCardSignatureSchema>;

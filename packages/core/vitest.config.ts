@@ -6,6 +6,10 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       reporter: ['text', 'json-summary'],
+      thresholds: {
+        statements: 90,
+        lines: 90,
+      },
     },
   },
 });

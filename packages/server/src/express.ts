@@ -17,11 +17,20 @@ import { InMemoryTaskStore, type TaskStore } from '@reaatech/a2a-reference-persi
 import express, { type Request, type Response, type Router } from 'express';
 import { z } from 'zod';
 import type { AgentExecutor } from './executor.js';
-import { type HealthCheck, createHealthStatus } from './health.js';
+import { createHealthStatus, type HealthCheck } from './health.js';
 import { JsonRpcRouter } from './json-rpc.js';
 import { PushNotificationManager } from './push-notifications.js';
 import type { RateLimiter } from './rate-limiter.js';
-import { createEventBus, enforcePrincipal, filterByPrincipal, generateTaskId } from './shared.js';
+import {
+  createEventBus,
+  enforcePrincipal,
+  filterByPrincipal,
+  generateTaskId,
+  isHostAllowed,
+  isOriginAllowed,
+  publicPushNotificationConfig,
+  requireAuthenticatedPrincipal,
+} from './shared.js';
 
 export interface A2AServerOptions {
   agentCard: AgentCard;
@@ -40,6 +49,8 @@ export interface A2AServerOptions {
    * Defaults to `false` (uses the socket peer address).
    */
   trustProxyHeaders?: boolean;
+  allowedHosts?: string[];
+  allowedOrigins?: string[];
 }
 
 export interface A2AServerShutdownOptions {
@@ -75,7 +86,7 @@ export function createA2AExpressApp(
   options: A2AServerOptions,
 ): express.Express & { shutdown: (opts?: A2AServerShutdownOptions) => Promise<void> } {
   const app = express();
-  app.use(express.json());
+  app.use(express.json({ limit: 1024 * 1024 }));
 
   app.use(
     (
@@ -84,6 +95,10 @@ export function createA2AExpressApp(
       res: express.Response,
       next: express.NextFunction,
     ) => {
+      if (err.type === 'entity.too.large') {
+        res.status(413).json({ error: 'Request body too large' });
+        return;
+      }
       if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
         res
           .status(400)
@@ -133,6 +148,18 @@ export function createA2ARouter(
 
   const pushNotificationManager = options.pushNotificationManager ?? new PushNotificationManager();
   const pushNotificationsSupported = agentCard.capabilities.pushNotifications ?? false;
+
+  router.use((req: Request, res: Response, next) => {
+    if (!isHostAllowed(req.headers.host, options.allowedHosts)) {
+      res.status(403).json({ error: 'Forbidden Host' });
+      return;
+    }
+    if (!isOriginAllowed(req.headers.origin, options.allowedOrigins)) {
+      res.status(403).json({ error: 'Forbidden Origin' });
+      return;
+    }
+    next();
+  });
 
   // Rate limiting middleware
   const rateLimiter = options.rateLimiter;
@@ -537,40 +564,63 @@ export function createA2ARouter(
   });
 
   // Push notification config management
-  rpc.register('tasks/pushNotification/set', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/set', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const config = TaskPushNotificationConfigSchema.parse(params);
+    const config = TaskPushNotificationConfigSchema.extend({
+      taskId: z.string().min(1),
+    }).parse(params);
+    const task = await taskStore.get(config.taskId);
+    if (enforcePrincipal(task, auth) === undefined) {
+      throw new TaskNotFoundError(config.taskId);
+    }
     pushNotificationManager.register(config);
     return { ok: true, id: config.id };
   });
 
-  rpc.register('tasks/pushNotification/get', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/get', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string() }).parse(params);
+    const { taskId } = z.object({ taskId: z.string().min(1) }).parse(params);
+    const task = await taskStore.get(taskId);
     const config = pushNotificationManager.getConfig(taskId);
-    if (!config) {
+    if (enforcePrincipal(task, auth) === undefined || !config) {
       throw new TaskNotFoundError(taskId);
     }
-    return config;
+    return publicPushNotificationConfig(config);
   });
 
-  rpc.register('tasks/pushNotification/list', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/list', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string().optional() }).parse(params);
-    return { configs: pushNotificationManager.listConfigs(taskId) };
+    const { taskId } = z.object({ taskId: z.string().min(1).optional() }).parse(params);
+    const configs = [];
+    for (const config of pushNotificationManager.listConfigs(taskId)) {
+      if (!config.taskId) continue;
+      const task = await taskStore.get(config.taskId);
+      if (enforcePrincipal(task, auth) !== undefined) {
+        configs.push(publicPushNotificationConfig(config));
+      }
+    }
+    return { configs };
   });
 
-  rpc.register('tasks/pushNotification/delete', async (params, _auth) => {
+  rpc.register('tasks/pushNotification/delete', async (params, auth) => {
+    requireAuthenticatedPrincipal(auth);
     if (!pushNotificationsSupported) {
       throw new PushNotificationNotSupportedError();
     }
-    const { taskId } = z.object({ taskId: z.string() }).parse(params);
+    const { taskId } = z.object({ taskId: z.string().min(1) }).parse(params);
+    const task = await taskStore.get(taskId);
+    if (enforcePrincipal(task, auth) === undefined) {
+      throw new TaskNotFoundError(taskId);
+    }
     pushNotificationManager.unregister(taskId);
     return { ok: true };
   });

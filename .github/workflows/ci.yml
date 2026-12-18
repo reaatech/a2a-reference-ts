@@ -10,372 +10,244 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
-  NODE_VERSION: 22
+  NODE_VERSION: "26"
 
 jobs:
-  # ─────────────────────────────────────────────
-  # Setup & Install
-  # ─────────────────────────────────────────────
-  install:
-    name: Install Dependencies
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Save pnpm store
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-  # ─────────────────────────────────────────────
-  # Security Audit
-  # ─────────────────────────────────────────────
-  audit:
-    name: Security Audit
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Audit dependencies
-        run: pnpm audit --audit-level moderate
-
-  # ─────────────────────────────────────────────
-  # Code Format Check
-  # ─────────────────────────────────────────────
-  format:
-    name: Code Format
-    runs-on: ubuntu-latest
-    needs: install
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Check formatting
-        run: pnpm biome format --write . && git diff --exit-code
-
-  # ─────────────────────────────────────────────
-  # Lint
-  # ─────────────────────────────────────────────
   lint:
-    name: Lint
+    name: Lint & Format
     runs-on: ubuntu-latest
-    needs: install
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec biome format .
+      - name: Fetch changeset base
+        run: git fetch --no-tags origin main
+      - name: Validate changesets
+        run: pnpm exec changeset status --since=origin/main --allow-no-changes
 
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Lint
-        run: pnpm lint
-
-  # ─────────────────────────────────────────────
-  # Type Check
-  # ─────────────────────────────────────────────
   typecheck:
     name: Type Check
     runs-on: ubuntu-latest
-    needs: install
+    timeout-minutes: 10
+    needs: lint
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
 
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Type check
-        run: pnpm typecheck
-
-  # ─────────────────────────────────────────────
-  # Build
-  # ─────────────────────────────────────────────
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    needs: [lint, typecheck]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Re-link workspace packages
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Build packages
-        run: pnpm build
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-dist
-          path: |
-            packages/*/dist
-            examples/*/dist
-          retention-days: 1
-
-  # ─────────────────────────────────────────────
-  # Test
-  # ─────────────────────────────────────────────
   test:
-    name: Test
+    name: Test (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
-    needs: build
+    timeout-minutes: 20
+    needs: lint
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 22]
+        node-version: ["22.19", "24", "26"]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'pnpm'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
 
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Re-link workspace packages
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: build-dist
-
-      - name: Run tests
-        run: pnpm test
-
-  # ─────────────────────────────────────────────
-  # Coverage
-  # ─────────────────────────────────────────────
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
-    needs: build
+    timeout-minutes: 20
+    needs: lint
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: Restore dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.local/share/pnpm/store
-            node_modules
-            */*/node_modules
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Re-link workspace packages
-        run: pnpm install --frozen-lockfile --prefer-offline
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: build-dist
-
-      - name: Run tests with coverage
-        run: pnpm test:coverage
-
-      - name: Upload coverage reports
-        uses: actions/upload-artifact@v4
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:coverage
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-reports
-          path: |
-            packages/*/coverage
+          path: packages/*/coverage
           retention-days: 7
-
       - name: Post coverage summary
         run: |
-          echo '## Test Coverage Summary' >> $GITHUB_STEP_SUMMARY
+          echo '## Test Coverage Summary' >> "$GITHUB_STEP_SUMMARY"
           for pkg in packages/*/coverage/coverage-summary.json; do
             if [ -f "$pkg" ]; then
-              name=$(basename $(dirname $(dirname "$pkg")))
+              name=$(basename "$(dirname "$(dirname "$pkg")")")
               lines=$(jq -r '.total.lines.pct // "N/A"' "$pkg")
               funcs=$(jq -r '.total.functions.pct // "N/A"' "$pkg")
               branches=$(jq -r '.total.branches.pct // "N/A"' "$pkg")
-              echo "| $name | $lines% | $funcs% | $branches% |" >> $GITHUB_STEP_SUMMARY
+              echo "| $name | $lines% | $funcs% | $branches% |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
 
-  # ─────────────────────────────────────────────
-  # Docker Build
-  # ─────────────────────────────────────────────
-  docker-build:
-    name: Docker Build
+  security:
+    name: Repository Security Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: lint
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=low
+      - name: Scan repository dependencies and configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          version: v0.77.0
+          scan-ref: .
+          skip-dirs: "**/node_modules"
+          format: sarif
+          output: trivy-repository-results.sarif
+          severity: LOW,MEDIUM,HIGH,CRITICAL
+          exit-code: "1"
+      - name: Upload repository scan results
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        with:
+          sarif_file: trivy-repository-results.sarif
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+  persistence-integration:
+    name: Redis & PostgreSQL Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: lint
+    services:
+      redis:
+        image: redis:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: a2a_integration
+          POSTGRES_PASSWORD: a2a-integration-only
+          POSTGRES_DB: a2a_integration
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U a2a_integration"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      TEST_REDIS_URL: redis://127.0.0.1:6379
+      TEST_DATABASE_URL: postgresql://a2a_integration:a2a-integration-only@127.0.0.1:5432/a2a_integration
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Run live persistence integration tests
+        working-directory: packages/persistence
+        run: pnpm exec vitest run src/redis.integration.test.ts src/postgres.integration.test.ts
 
-      - name: Build Docker image
-        uses: docker/build-push-action@v6
+  docker:
+    name: Docker Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRAFANA_ADMIN_PASSWORD: ci-only-not-for-production
+    needs: [typecheck, test, coverage, security, persistence-integration]
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose config
+        working-directory: docker
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: ./docker/Dockerfile
           push: false
-          tags: a2a-reference-ts:latest
+          tags: a2a-reference-ts:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Scan runtime image for fixable vulnerabilities
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock
+          aquasec/trivy:0.77.0 image --scanners vuln --ignore-unfixed
+          --severity LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 a2a-reference-ts:ci
+      - name: Start runtime smoke container
+        run: >-
+          docker run --detach --name a2a-ci --publish 127.0.0.1:3000:3000
+          --env HOST=0.0.0.0 --env ALLOW_REMOTE_ACCESS=true
+          --env ALLOWED_HOSTS=localhost --env NODE_ENV=production a2a-reference-ts:ci
+      - name: Verify runtime HTTP and request protections
+        run: |
+          ready=false
+          for _ in {1..30}; do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/.well-known/agent-card -H 'Host: localhost'; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          test "$ready" = true
+          test "$(docker inspect a2a-ci --format '{{.Config.User}}')" = 65532
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/.well-known/agent-card -H 'Host: hostile.invalid')" = 403
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/.well-known/agent-card -H 'Host: localhost' -H 'Origin: https://hostile.invalid')" = 403
+      - name: Remove smoke container
+        if: always()
+        run: docker rm --force a2a-ci
 
-  # ─────────────────────────────────────────────
-  # Docker Compose Validate
-  # ─────────────────────────────────────────────
-  docker-compose:
-    name: Docker Compose
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Validate Docker Compose
-        working-directory: ./docker
-        run: docker compose config
-
-  # ─────────────────────────────────────────────
-  # All Checks Passed
-  # ─────────────────────────────────────────────
   all-checks:
     name: All Checks Passed
     runs-on: ubuntu-latest
-    needs: [audit, format, lint, typecheck, build, test, coverage, docker-build, docker-compose]
+    needs: [lint, typecheck, test, coverage, security, persistence-integration, docker]
     if: always()
     steps:
-      - name: Check all jobs passed
-        run: |
+      - run: |
           check() {
             if [ "$1" != "success" ]; then
               echo "$2 did not succeed: $1"
               exit 1
             fi
           }
-          check '${{ needs.audit.result }}' 'Security Audit'
-          check '${{ needs.format.result }}' 'Code Format'
-          check '${{ needs.lint.result }}' 'Lint'
+          check '${{ needs.lint.result }}' 'Lint & Format'
           check '${{ needs.typecheck.result }}' 'Type Check'
-          check '${{ needs.build.result }}' 'Build'
           check '${{ needs.test.result }}' 'Test'
           check '${{ needs.coverage.result }}' 'Coverage'
-          check '${{ needs.docker-build.result }}' 'Docker Build'
-          check '${{ needs.docker-compose.result }}' 'Docker Compose'
+          check '${{ needs.security.result }}' 'Security'
+          check '${{ needs.persistence-integration.result }}' 'Redis & PostgreSQL Integration'
+          check '${{ needs.docker.result }}' 'Docker'
           echo "All checks passed!"

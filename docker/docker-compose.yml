@@ -1,14 +1,12 @@
-version: '3.8'
-
 services:
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     ports:
-      - '6379:6379'
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -18,33 +16,36 @@ services:
       context: ..
       dockerfile: docker/Dockerfile
     ports:
-      - '3000:3000'
+      - "127.0.0.1:3000:3000"
     environment:
       - PORT=3000
+      - HOST=0.0.0.0
+      - ALLOW_REMOTE_ACCESS=true
+      - ALLOWED_HOSTS=localhost,127.0.0.1,[::1]
       - REDIS_URL=redis://redis:6379
     depends_on:
       redis:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:v2.55.0
+    image: prom/prometheus:v3.17.0
     ports:
-      - '9090:9090'
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
 
   grafana:
-    image: grafana/grafana:11.3.0
+    image: grafana/grafana:13.4.0
     ports:
-      - '3001:3000'
+      - "127.0.0.1:3001:3000"
     volumes:
       - grafana-data:/var/lib/grafana
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD}
     depends_on:
       - prometheus
 

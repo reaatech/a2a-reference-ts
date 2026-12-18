@@ -42,43 +42,51 @@ const mockServerState = vi.hoisted(() => ({
 
 // Mock the A2AClient
 vi.mock('@reaatech/a2a-reference-client', () => ({
-  A2AClient: vi.fn().mockImplementation(() => ({
-    getAgentCard: vi.fn().mockImplementation(() => Promise.resolve(mockA2AState.agentCard)),
-    sendMessage: vi.fn().mockImplementation(() => Promise.resolve(mockA2AState.sendMessageResult)),
-    getTask: vi.fn().mockImplementation(() => Promise.resolve(mockA2AState.getTaskResult)),
-    subscribe: vi.fn().mockImplementation(async function* () {
-      for (const event of mockA2AState.subscribeEvents) {
-        yield event;
-      }
-    }),
-  })),
+  A2AClient: vi.fn(function MockA2AClient() {
+    return {
+      getAgentCard: vi.fn().mockImplementation(() => Promise.resolve(mockA2AState.agentCard)),
+      sendMessage: vi
+        .fn()
+        .mockImplementation(() => Promise.resolve(mockA2AState.sendMessageResult)),
+      getTask: vi.fn().mockImplementation(() => Promise.resolve(mockA2AState.getTaskResult)),
+      subscribe: vi.fn().mockImplementation(async function* () {
+        for (const event of mockA2AState.subscribeEvents) {
+          yield event;
+        }
+      }),
+    };
+  }),
 }));
 
 // Mock MCP SDK Server
 vi.mock('@modelcontextprotocol/sdk/server/index.js', () => ({
-  Server: vi.fn().mockImplementation(() => ({
-    setRequestHandler: vi
-      .fn()
-      .mockImplementation((schema: unknown, handler: (req: unknown) => Promise<unknown>) => {
-        const key =
-          schema === ListToolsRequestSchema
-            ? 'listTools'
-            : schema === CallToolRequestSchema
-              ? 'callTool'
-              : 'unknown';
-        mockHandlers.set(key, handler);
-      }),
-    connect: vi.fn().mockResolvedValue(undefined),
-    close: vi.fn().mockResolvedValue(undefined),
-    getClientCapabilities: vi.fn().mockImplementation(() => mockServerState.clientCapabilities),
-    createMessage: vi
-      .fn()
-      .mockImplementation(() => Promise.resolve(mockServerState.createMessageResult)),
-  })),
+  Server: vi.fn(function MockServer() {
+    return {
+      setRequestHandler: vi
+        .fn()
+        .mockImplementation((schema: unknown, handler: (req: unknown) => Promise<unknown>) => {
+          const key =
+            schema === ListToolsRequestSchema
+              ? 'listTools'
+              : schema === CallToolRequestSchema
+                ? 'callTool'
+                : 'unknown';
+          mockHandlers.set(key, handler);
+        }),
+      connect: vi.fn().mockResolvedValue(undefined),
+      close: vi.fn().mockResolvedValue(undefined),
+      getClientCapabilities: vi.fn().mockImplementation(() => mockServerState.clientCapabilities),
+      createMessage: vi
+        .fn()
+        .mockImplementation(() => Promise.resolve(mockServerState.createMessageResult)),
+    };
+  }),
 }));
 
 vi.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
-  StdioServerTransport: vi.fn().mockImplementation(() => ({})),
+  StdioServerTransport: vi.fn(function MockStdioServerTransport() {
+    return {};
+  }),
 }));
 
 // Mock global fetch for sendTaskMessage
@@ -155,7 +163,7 @@ describe('A2aAsMcpServer', () => {
     await server.initialize();
     const listHandler = mockHandlers.get('listTools');
     if (!listHandler) throw new Error('Missing listTools handler');
-    const result = (await listHandler({} as never)) as { tools: Array<{ inputSchema: unknown }> };
+    const result = (await listHandler({})) as { tools: Array<{ inputSchema: unknown }> };
     expect(result.tools[0].inputSchema).toEqual({
       type: 'object',
       properties: { expression: { type: 'string' } },
@@ -170,7 +178,7 @@ describe('A2aAsMcpServer', () => {
     await server.initialize();
     const listHandler = mockHandlers.get('listTools');
     if (!listHandler) throw new Error('Missing listTools handler');
-    const result = (await listHandler({} as never)) as { tools: Array<{ inputSchema: unknown }> };
+    const result = (await listHandler({})) as { tools: Array<{ inputSchema: unknown }> };
     expect(result.tools[0].inputSchema).toEqual({
       type: 'object',
       properties: {
@@ -192,7 +200,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never);
+    });
     expect(result).toEqual({
       content: [{ type: 'text', text: '42' }],
     });
@@ -218,7 +226,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never);
+    });
     expect(result).toEqual({
       content: [{ type: 'text', text: '42' }],
     });
@@ -239,7 +247,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never);
+    });
     expect(result).toEqual({
       content: [{ type: 'text', text: '42' }],
     });
@@ -263,7 +271,7 @@ describe('A2aAsMcpServer', () => {
       id: 'task-1',
       status: { state: 'completed' },
       artifacts: [{ name: 'result', parts: [{ kind: 'text', text: 'Hello, User' }] }],
-    } as unknown;
+    };
 
     mockServerState.clientCapabilities = { sampling: {} };
 
@@ -276,7 +284,7 @@ describe('A2aAsMcpServer', () => {
 
     const result = await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never);
+    });
     expect(result).toEqual({
       content: [{ type: 'text', text: 'Hello, User' }],
     });
@@ -307,7 +315,7 @@ describe('A2aAsMcpServer', () => {
     await expect(
       callHandler({
         params: { name: 'calculate', arguments: { expression: '2+2' } },
-      } as never),
+      }),
     ).rejects.toThrow('does not support sampling');
   });
 
@@ -325,21 +333,18 @@ describe('A2aAsMcpServer', () => {
     const callHandler = mockHandlers.get('callTool');
     if (!callHandler) throw new Error('Missing callTool handler');
 
-    const originalSetTimeout = globalThis.setTimeout;
-    // @ts-expect-error - mock setTimeout to fire immediately for fast polling
-    globalThis.setTimeout = (cb: () => void) => {
-      cb();
-      return 0;
-    };
+    vi.useFakeTimers();
 
     try {
-      await expect(
+      const result = expect(
         callHandler({
           params: { name: 'calculate', arguments: { expression: '2+2' } },
-        } as never),
+        }),
       ).rejects.toThrow('timed out');
+      await vi.runAllTimersAsync();
+      await result;
     } finally {
-      globalThis.setTimeout = originalSetTimeout;
+      vi.useRealTimers();
     }
   });
 
@@ -365,7 +370,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never);
+    });
     expect(result).toEqual({
       content: [{ type: 'text', text: 'Task failed: Division by zero' }],
       isError: true,
@@ -393,7 +398,7 @@ describe('A2aAsMcpServer', () => {
     await expect(
       callHandler({
         params: { name: 'unknown_tool', arguments: {} },
-      } as never),
+      }),
     ).rejects.toThrow('Unknown tool: unknown_tool');
   });
 
@@ -412,7 +417,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never)) as { isError: boolean; content: Array<{ text: string }> };
+    })) as { isError: boolean; content: Array<{ text: string }> };
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('canceled');
   });
@@ -435,7 +440,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: { expression: '2+2' } },
-    } as never)) as { isError: boolean; content: Array<{ text: string }> };
+    })) as { isError: boolean; content: Array<{ text: string }> };
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('rejected');
   });
@@ -455,7 +460,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: {} },
-    } as never)) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }> };
     expect(result.content[0].text).toContain('[File: pic.png]');
     expect(result.content[0].text).toContain('base64data');
   });
@@ -478,7 +483,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: {} },
-    } as never)) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }> };
     expect(result.content[0].text).toBe('[File URI: https://example.com/doc.pdf]');
   });
 
@@ -495,7 +500,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: {} },
-    } as never)) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }> };
     expect(result.content[0].text).toBe('{"key":"value"}');
   });
 
@@ -517,7 +522,7 @@ describe('A2aAsMcpServer', () => {
     if (!callHandler) throw new Error('Missing callTool handler');
     const result = (await callHandler({
       params: { name: 'calculate', arguments: {} },
-    } as never)) as { content: Array<{ text: string }> };
+    })) as { content: Array<{ text: string }> };
     expect(result.content[0].text).toBe('[Unsupported part type]');
   });
 
@@ -537,8 +542,8 @@ describe('A2aAsMcpServer', () => {
     await server.initialize();
     const callHandler = mockHandlers.get('callTool');
     if (!callHandler) throw new Error('Missing callTool handler');
-    await expect(
-      callHandler({ params: { name: 'calculate', arguments: {} } } as never),
-    ).rejects.toThrow('sampling request failed');
+    await expect(callHandler({ params: { name: 'calculate', arguments: {} } })).rejects.toThrow(
+      'sampling request failed',
+    );
   });
 });

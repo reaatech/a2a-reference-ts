@@ -566,8 +566,27 @@ describe('createA2AHonoApp', () => {
       capabilities: { ...testAgentCard.capabilities, pushNotifications: true },
     };
 
+    async function createPushApp() {
+      const taskStore = new InMemoryTaskStore();
+      for (const taskId of ['task-1', 'task-2', 'task-3', 'task-4']) {
+        await taskStore.create({
+          id: taskId,
+          status: { state: 'submitted', timestamp: new Date().toISOString() },
+          history: [],
+          metadata: {},
+          principal: 'anonymous',
+        });
+      }
+      return createA2AHonoApp({
+        agentCard: pushAgentCard,
+        executor: testExecutor,
+        taskStore,
+        authStrategy: new NoneStrategy(),
+      });
+    }
+
     it('tasks/pushNotification/set registers config', async () => {
-      const app = createA2AHonoApp({ agentCard: pushAgentCard, executor: testExecutor });
+      const app = await createPushApp();
       const res = await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -585,7 +604,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/get returns config', async () => {
-      const app = createA2AHonoApp({ agentCard: pushAgentCard, executor: testExecutor });
+      const app = await createPushApp();
       await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -613,7 +632,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/list returns configs', async () => {
-      const app = createA2AHonoApp({ agentCard: pushAgentCard, executor: testExecutor });
+      const app = await createPushApp();
       await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -641,7 +660,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/delete removes config', async () => {
-      const app = createA2AHonoApp({ agentCard: pushAgentCard, executor: testExecutor });
+      const app = await createPushApp();
       await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1003,8 +1022,15 @@ describe('createA2AHonoApp', () => {
   });
 
   describe('push notification not-supported', () => {
+    const createApp = () =>
+      createA2AHonoApp({
+        agentCard: testAgentCard,
+        executor: testExecutor,
+        authStrategy: new NoneStrategy(),
+      });
+
     it('tasks/pushNotification/set throws when not supported', async () => {
-      const app = createA2AHonoApp({ agentCard: testAgentCard, executor: testExecutor });
+      const app = createApp();
       const res = await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1022,7 +1048,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/get throws when not supported', async () => {
-      const app = createA2AHonoApp({ agentCard: testAgentCard, executor: testExecutor });
+      const app = createApp();
       const res = await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1040,7 +1066,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/list throws when not supported', async () => {
-      const app = createA2AHonoApp({ agentCard: testAgentCard, executor: testExecutor });
+      const app = createApp();
       const res = await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1058,7 +1084,7 @@ describe('createA2AHonoApp', () => {
     });
 
     it('tasks/pushNotification/delete throws when not supported', async () => {
-      const app = createA2AHonoApp({ agentCard: testAgentCard, executor: testExecutor });
+      const app = createApp();
       const res = await app.request('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

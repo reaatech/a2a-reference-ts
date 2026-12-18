@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const TextPartSchema = z.object({
   kind: z.literal('text'),
   text: z.string(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type TextPart = z.infer<typeof TextPartSchema>;
 
@@ -15,14 +15,14 @@ export const FilePartSchema = z.object({
     bytes: z.string().optional(),
     uri: z.string().optional(),
   }),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type FilePart = z.infer<typeof FilePartSchema>;
 
 export const DataPartSchema = z.object({
   kind: z.literal('data'),
-  data: z.record(z.unknown()),
-  metadata: z.record(z.unknown()).optional(),
+  data: z.record(z.string(), z.unknown()),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type DataPart = z.infer<typeof DataPartSchema>;
 

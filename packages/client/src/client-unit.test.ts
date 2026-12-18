@@ -219,15 +219,17 @@ describe('A2AClient unit tests', () => {
   it('releases reader lock when stream read throws', async () => {
     const releaseLock = vi.fn();
     const read = vi.fn().mockRejectedValue(new Error('Stream error'));
-    const mockBody = {
-      getReader: () => ({ read, releaseLock }),
-    } as unknown as ReadableStream<Uint8Array>;
+    const mockBody = new ReadableStream<Uint8Array>({ pull: read });
+    const getReader = mockBody.getReader.bind(mockBody);
+    vi.spyOn(mockBody, 'getReader').mockImplementation(() => {
+      const reader = getReader();
+      vi.spyOn(reader, 'releaseLock').mockImplementation(releaseLock);
+      return reader;
+    });
 
-    const mockResponse = {
-      ok: true,
-      body: mockBody,
-      headers: new Headers({ 'content-type': 'text/event-stream' }),
-    } as unknown as Response;
+    const mockResponse = new Response(mockBody, {
+      headers: { 'content-type': 'text/event-stream' },
+    });
 
     const mockFetch = vi
       .fn()
@@ -306,11 +308,9 @@ describe('A2AClient unit tests', () => {
   });
 
   it('throws A2AError when subscribe response has no body', async () => {
-    const mockResponse = {
-      ok: true,
-      body: null,
-      headers: new Headers({ 'content-type': 'text/event-stream' }),
-    } as unknown as Response;
+    const mockResponse = new Response(null, {
+      headers: { 'content-type': 'text/event-stream' },
+    });
 
     const mockFetch = vi
       .fn()
@@ -501,11 +501,9 @@ describe('A2AClient unit tests', () => {
   });
 
   it('throws A2AError when sendSubscribe response has no body', async () => {
-    const mockResponse = {
-      ok: true,
-      body: null,
-      headers: new Headers({ 'content-type': 'text/event-stream' }),
-    } as unknown as Response;
+    const mockResponse = new Response(null, {
+      headers: { 'content-type': 'text/event-stream' },
+    });
 
     const mockFetch = vi
       .fn()

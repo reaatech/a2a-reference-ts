@@ -1,14 +1,19 @@
 # @reaatech/a2a-reference-core
 
-Canonical A2A protocol types, Zod schemas, error classes, and signature verification.
+Canonical A2A protocol types, Zod 4 schemas, error classes, and signature verification.
 
 ## Usage
 
 ```ts
 import {
-  TaskSchema, AgentCardSchema, MessageSchema, PartSchema,
-  TaskNotFoundError, verifyAgentCardSignatures,
-  AgentCardSignatureSchema, MutualTlsSecuritySchemeSchema,
+  TaskSchema,
+  AgentCardSchema,
+  MessageSchema,
+  PartSchema,
+  TaskNotFoundError,
+  verifyAgentCardSignatures,
+  AgentCardSignatureSchema,
+  MutualTlsSecuritySchemeSchema,
 } from '@reaatech/a2a-reference-core';
 ```
 

@@ -6,10 +6,13 @@ import {
   TextContentSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import type { AgentCard, Artifact, Message, Skill, Task } from '@reaatech/a2a-reference-core';
-import { DataPartSchema, TextPartSchema } from '@reaatech/a2a-reference-core';
-import { InvalidAgentResponseError } from '@reaatech/a2a-reference-core';
-import { createLogger } from '@reaatech/a2a-reference-observability';
+import {
+  DataPartSchema,
+  InvalidAgentResponseError,
+  TextPartSchema,
+} from '@reaatech/a2a-reference-core';
 import type { Logger } from '@reaatech/a2a-reference-observability';
+import { createLogger } from '@reaatech/a2a-reference-observability';
 
 export interface McpToolAdapterOptions {
   mcpTransport: Transport;

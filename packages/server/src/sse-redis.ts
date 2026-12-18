@@ -1,8 +1,11 @@
 import { defaultLogger } from '@reaatech/a2a-reference-observability';
 import type { Redis } from 'ioredis';
 
+type RedisSsePublisher = Pick<Redis, 'duplicate' | 'publish'>;
+type RedisSseSubscriber = Pick<Redis, 'on' | 'psubscribe' | 'punsubscribe' | 'quit'>;
+
 export interface RedisSseCoordinatorOptions {
-  redis: Redis;
+  redis: RedisSsePublisher;
   channelPrefix?: string;
   connectOnInit?: boolean;
 }
@@ -10,8 +13,8 @@ export interface RedisSseCoordinatorOptions {
 const DEFAULT_CHANNEL_PREFIX = 'a2a:sse';
 
 export class RedisSseCoordinator {
-  private redis: Redis;
-  private subscriber: Redis | null = null;
+  private redis: RedisSsePublisher;
+  private subscriber: RedisSseSubscriber | null = null;
   private channelPrefix: string;
   private handlers = new Map<string, (data: unknown) => void>();
   private connecting: Promise<void> | null = null;

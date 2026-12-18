@@ -1,22 +1,22 @@
 export type { Logger } from 'pino';
-export { createLogger, withCorrelationId, defaultLogger } from './logger.js';
 export type { LoggerOptions } from './logger.js';
+export { createLogger, defaultLogger, withCorrelationId } from './logger.js';
+export type {
+  TelemetryCounter,
+  TelemetryGauge,
+  TelemetryHistogram,
+  TelemetryMeter,
+  TelemetryProvider,
+  TelemetrySpan,
+  TelemetryTracer,
+} from './telemetry.js';
 export {
-  setTelemetryProvider,
-  getTelemetryProvider,
-  getTracer,
-  getMeter,
   createTaskCounter,
   createTaskDurationHistogram,
-  withTaskSpan,
+  getMeter,
+  getTelemetryProvider,
+  getTracer,
   NoopSpan,
-} from './telemetry.js';
-export type {
-  TelemetryProvider,
-  TelemetryTracer,
-  TelemetrySpan,
-  TelemetryMeter,
-  TelemetryCounter,
-  TelemetryHistogram,
-  TelemetryGauge,
+  setTelemetryProvider,
+  withTaskSpan,
 } from './telemetry.js';

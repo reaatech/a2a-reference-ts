@@ -27,7 +27,7 @@ export const TaskSchema = z.object({
   status: TaskStatusSchema,
   artifacts: z.array(ArtifactSchema).optional(),
   history: z.array(MessageSchema).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   // Ownership fields for authorization
   principal: z.string().optional(),
   tenantId: z.string().optional(),

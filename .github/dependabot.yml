@@ -12,17 +12,20 @@ updates:
       - dependency-type: "direct"
         update-types:
           - "major"
+          - "minor"
           - "patch"
     groups:
       production-deps:
         dependency-type: "production"
         update-types:
           - "major"
+          - "minor"
           - "patch"
       development-deps:
         dependency-type: "development"
         update-types:
           - "major"
+          - "minor"
           - "patch"
     labels:
       - "dependencies"

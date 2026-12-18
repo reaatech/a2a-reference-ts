@@ -7,7 +7,7 @@ export const MessageSchema = z.object({
   taskId: z.string().optional(),
   role: z.enum(['user', 'agent']),
   parts: z.array(PartSchema),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   extensions: z.array(z.unknown()).optional(),
   referenceTaskIds: z.array(z.string()).optional(),
 });

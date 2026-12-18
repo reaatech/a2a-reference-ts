@@ -115,7 +115,7 @@ describe('RateLimiter', () => {
 
   it('uses array header values correctly in default keyFn', () => {
     const limiter = new RateLimiter({ windowMs: 60_000, maxRequests: 2 });
-    const req = { headers: { 'x-forwarded-for': ['10.0.0.1'] } } as any;
+    const req = { headers: { 'x-forwarded-for': ['10.0.0.1'] } };
 
     // Default keyFn uses req.ip, not x-forwarded-for, so ip is undefined
     const r1 = limiter.check(req);
@@ -125,18 +125,19 @@ describe('RateLimiter', () => {
 
   it('logs a warning when rate limit is exceeded', () => {
     const warnFn = vi.fn();
+    const logger = {
+      warn: warnFn,
+      info: vi.fn(),
+      error: vi.fn(),
+      debug: vi.fn(),
+      fatal: vi.fn(),
+      trace: vi.fn(),
+      silent: vi.fn(),
+    };
     const limiter = new RateLimiter({
       windowMs: 60_000,
       maxRequests: 1,
-      logger: {
-        warn: warnFn,
-        info: vi.fn(),
-        error: vi.fn(),
-        debug: vi.fn(),
-        fatal: vi.fn(),
-        trace: vi.fn(),
-        silent: vi.fn(),
-      } as any,
+      logger,
     });
     const req = { ip: '10.0.0.1', headers: {} };
 

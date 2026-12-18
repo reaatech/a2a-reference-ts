@@ -1,4 +1,4 @@
-import { type Logger, type TransportMultiOptions, type TransportSingleOptions, pino } from 'pino';
+import { type Logger, pino, type TransportMultiOptions, type TransportSingleOptions } from 'pino';
 
 export type { Logger };
 
@@ -21,6 +21,39 @@ export interface LoggerOptions {
   transport?: TransportSingleOptions | TransportMultiOptions | undefined;
 }
 
+const SENSITIVE_LOG_KEYS = new Set([
+  'password',
+  'authorization',
+  'token',
+  'accesstoken',
+  'refreshtoken',
+  'idtoken',
+  'apikey',
+  'apikeys',
+  'apikeyidentitiesjson',
+  'credentials',
+  'credential',
+  'clientsecret',
+  'secret',
+]);
+
+function redactLogValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redactLogValue);
+  if (value !== null && typeof value === 'object') {
+    return redactLogRecord(value as Record<string, unknown>);
+  }
+  return value;
+}
+
+function redactLogRecord(record: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => {
+      const normalized = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+      return [key, SENSITIVE_LOG_KEYS.has(normalized) ? '[REDACTED]' : redactLogValue(value)];
+    }),
+  );
+}
+
 export function createLogger(options?: LoggerOptions): Logger {
   const transport =
     'transport' in (options ?? {})
@@ -35,6 +68,9 @@ export function createLogger(options?: LoggerOptions): Logger {
   const logger = pino({
     name: options?.name ?? 'a2a',
     level: options?.level ?? 'info',
+    formatters: {
+      log: redactLogRecord,
+    },
     transport,
   });
 
