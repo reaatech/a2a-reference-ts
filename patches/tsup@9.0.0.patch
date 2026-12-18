@@ -1,0 +1,13 @@
+diff --git a/dist/rollup.js b/dist/rollup.js
+index 114ded6aee9ebcb36fa569ab2bc40e265a2ed658..98cb998b0a969e1ef0894400e6478c6c8ae7c9d3 100644
+--- a/dist/rollup.js
++++ b/dist/rollup.js
+@@ -9669,7 +9669,7 @@ declare const ${defaultExport}: {`,
+ // src/rollup.ts
+ var _worker_threads = require('worker_threads');
+ var _path = require('path'); var _path2 = _interopRequireDefault(_path);
+-var _typescript = require('typescript'); var _typescript2 = _interopRequireDefault(_typescript);
++var _typescript = require('typescript'); var _typescript2 = _interopRequireDefault(typeof _typescript.createProgram === 'function' ? _typescript : require('@typescript/typescript6'));
+ 
+ // node_modules/.pnpm/@rollup+pluginutils@5.4.0_rollup@4.64.6/node_modules/@rollup/pluginutils/dist/es/index.js
+ 

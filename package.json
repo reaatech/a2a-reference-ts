@@ -47,9 +47,10 @@
     "@biomejs/biome": "^2.6.11",
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
+    "@typescript/typescript6": "6.0.2",
     "@vitest/coverage-v8": "5.1.2",
     "turbo": "^2.11.17",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
 }
