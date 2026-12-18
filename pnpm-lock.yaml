@@ -214,6 +214,9 @@ overrides:
   brace-expansion@>=5: '>=5.0.6'
   qs: ^6.15.2
 
+patchedDependencies:
+  tsup@9.0.0: f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111
+
 importers:
 
   .:
@@ -227,6 +230,9 @@ importers:
       '@changesets/cli':
         specifier: ^3.2.0
         version: 3.2.0
+      '@typescript/typescript6':
+        specifier: 6.0.2
+        version: 6.0.2
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(vitest@5.1.2)
@@ -395,7 +401,7 @@ importers:
         version: 26.6.12
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -410,7 +416,7 @@ importers:
         version: 26.6.12
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -438,7 +444,7 @@ importers:
         version: 5.3.0
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -460,7 +466,7 @@ importers:
         version: 26.6.12
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -491,7 +497,7 @@ importers:
         version: 26.6.12
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -513,7 +519,7 @@ importers:
         version: 26.6.12
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -544,7 +550,7 @@ importers:
         version: 8.23.1
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -593,7 +599,7 @@ importers:
         version: 7.3.2
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
+        version: 9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1)
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1437,6 +1443,10 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
+
+  '@typescript/typescript6@6.0.2':
+    resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
+    hasBin: true
 
   '@vitest/coverage-v8@5.1.2':
     resolution: {integrity: sha512-VG0JLv0T4kr1fR6QAfe8PTou+Frc4t0u4j+oKgDH3djJpFawzBfGyX14/z56NXoCTNem3OEphzCJhc4DkE62xQ==}
@@ -2385,6 +2395,11 @@ packages:
     resolution: {integrity: sha512-faYHw0anBbc/kWF3zFTEnxSFOAGUX9GFbOBthvDdLsIlEoWOFOtS0zgCiQYwIskL9iGXZL3kAXD8OoZ4GmMATA==}
     engines: {node: '>= 18'}
 
+  typescript@6.0.3:
+    resolution: {integrity: sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw==}
+    engines: {node: '>=14.17'}
+    hasBin: true
+
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
     engines: {node: '>=16.20.0'}
@@ -3135,6 +3150,10 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
+
+  '@typescript/typescript6@6.0.2':
+    dependencies:
+      '@typescript/old': typescript@6.0.3
 
   '@vitest/coverage-v8@5.1.2(vitest@5.1.2)':
     dependencies:
@@ -4074,7 +4093,7 @@ snapshots:
 
   ts-interface-checker@0.1.13: {}
 
-  tsup@9.0.0(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1):
+  tsup@9.0.0(patch_hash=f53d3997344c37b20d78b756dac4610174853a0fa7d2aa11a46c14f79d280111)(postcss@8.5.35)(tsx@4.23.16)(typescript@7.0.2)(yaml@2.9.1):
     dependencies:
       bundle-require: 5.1.0(esbuild@0.28.2)
       cac: 7.1.1
@@ -4121,6 +4140,8 @@ snapshots:
       content-type: 2.1.0
       media-typer: 1.1.1
       mime-types: 3.0.2
+
+  typescript@6.0.3: {}
 
   typescript@7.0.2:
     optionalDependencies:
