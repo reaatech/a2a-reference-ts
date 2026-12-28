@@ -40,7 +40,7 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@reaatech/a2a-reference-client": "workspace:*",
     "@reaatech/a2a-reference-core": "workspace:*",
     "@reaatech/a2a-reference-observability": "workspace:*",
